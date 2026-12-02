@@ -107,6 +107,24 @@ body {
   color: rgba(244, 241, 234, 0.85);
 }
 
+.coffee-btn {
+  display: block;
+  text-align: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(244, 241, 234, 0.12);
+  border: 1px solid rgba(244, 241, 234, 0.2);
+  color: #f4f1ea;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: 0.15s;
+}
+
+.coffee-btn:hover {
+  background: rgba(244, 241, 234, 0.22);
+}
+
 /* Main */
 .main {
   padding: 32px 40px;
