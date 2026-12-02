@@ -389,8 +389,8 @@ document.getElementById('challengeCooldown').addEventListener('change', (e) => {
 document.getElementById('savePinBtn').addEventListener('click', async () => {
   const pinInput = document.getElementById('newPinInput');
   const pin = pinInput.value.trim();
-  if (pin.length < 4) {
-    showToast('PIN must be at least 4 characters.', true);
+  if (pin.length < 6) {
+    showToast('PIN must be at least 6 characters.', true);
     return;
   }
   const next = structuredClone(stateData.settings);

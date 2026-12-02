@@ -8,6 +8,7 @@ import {
   validateStrictSettingsChange,
   pickCalmPicture,
   hashPin,
+  verifyPin,
   getDateKey
 } from '../src/shared/engine.js';
 
@@ -159,16 +160,24 @@ test('Strict Mode allows stricter changes but rejects lenient changes during act
   assert.equal(validateStrictSettingsChange(prev, shortenSched, DEFAULT_RUNTIME, wed1100).allowed, false);
 });
 
-test('Calm picture selector and SHA-256 PIN hashing work deterministically', async () => {
+test('Calm picture selector and salted PIN hashing work', async () => {
   const pic = pickCalmPicture('zen-garden');
   assert.equal(pic.id, 'zen-garden');
 
   const h1 = await hashPin('1234');
   const h2 = await hashPin('1234');
   const h3 = await hashPin('4321');
-  assert.equal(h1, h2);
-  assert.notEqual(h1, h3);
-  assert.equal(h1.length, 64);
+  assert.notEqual(h1, h2); // random salt
+  assert.ok(h1.startsWith('pbkdf2$'));
+  assert.equal(await verifyPin('1234', h1), true);
+  assert.equal(await verifyPin('1234', h2), true);
+  assert.equal(await verifyPin('1234', h3), false);
+  assert.equal(await verifyPin('1234', ''), false);
+  // legacy unsalted SHA-256 hashes still verify (hash of "1234")
+  assert.equal(
+    await verifyPin('1234', '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4'),
+    true
+  );
 
   const state = getFocusState(DEFAULT_SETTINGS, DEFAULT_RUNTIME, makeLocalDate(2026, 12, 2, 11, 0));
   assert.equal(state.isBlocking, true);

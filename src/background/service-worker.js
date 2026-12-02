@@ -7,7 +7,7 @@ import {
   evaluateUrlPolicy,
   validateStrictSettingsChange,
   pickCalmPicture,
-  hashPin,
+  verifyPin,
   mergeSettings
 } from '../shared/engine.js';
 
@@ -262,6 +262,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     const { settings, runtime } = await loadState();
     const now = new Date();
 
+    // Only the extension's own pages (popup/options) may change settings or
+    // skip strict-mode checks. Content scripts (running inside web pages) may
+    // only ask for a URL decision or an emergency break.
+    const isExtensionPage =
+      sender?.id === chrome.runtime.id &&
+      typeof sender.url === 'string' &&
+      sender.url.startsWith(chrome.runtime.getURL(''));
+    const CONTENT_ALLOWED = new Set(['EVALUATE_URL', 'START_EMERGENCY_BREAK']);
+    if (!isExtensionPage && !CONTENT_ALLOWED.has(msg?.type)) {
+      sendResponse({ ok: false, error: 'Not allowed.' });
+      return;
+    }
+    if (!isExtensionPage && msg) msg.bypassVerified = false;
+    const redact = (st) =>
+      isExtensionPage ? st : { ...st, strictMode: { ...st.strictMode, pinHash: st.strictMode?.pinHash ? 'set' : '' } };
+
     switch (msg?.type) {
       case 'GET_STATE': {
         const focusState = getFocusState(settings, runtime, now);
@@ -274,7 +290,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const targetUrl = msg.url || sender?.tab?.url || '';
         const policy = evaluateUrlPolicy(targetUrl, settings, runtime, now);
         const calmPicture = pickCalmPicture(settings.calmPictureMode, now);
-        sendResponse({ ok: true, policy, calmPicture, settings });
+        sendResponse({ ok: true, policy, calmPicture, settings: redact(settings) });
         return;
       }
 
@@ -376,8 +392,23 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
 
       case 'VERIFY_PIN': {
-        const hashed = await hashPin(msg.pin || '');
-        const valid = Boolean(settings.strictMode.pinHash && hashed === settings.strictMode.pinHash);
+        // Rate limit: 5 wrong guesses lock PIN entry for 5 minutes (persisted).
+        const { pinGuard } = await chrome.storage.local.get('pinGuard');
+        const guard = pinGuard || { fails: 0, lockedUntil: 0 };
+        if (guard.lockedUntil > Date.now()) {
+          const mins = Math.ceil((guard.lockedUntil - Date.now()) / 60000);
+          sendResponse({ ok: false, error: `Too many attempts. Try again in ${mins} min.` });
+          return;
+        }
+        const valid = await verifyPin(String(msg.pin || ''), settings.strictMode.pinHash);
+        if (valid) {
+          await chrome.storage.local.set({ pinGuard: { fails: 0, lockedUntil: 0 } });
+        } else {
+          const fails = guard.fails + 1;
+          await chrome.storage.local.set({
+            pinGuard: fails >= 5 ? { fails: 0, lockedUntil: Date.now() + 5 * 60000 } : { fails, lockedUntil: 0 }
+          });
+        }
         sendResponse({ ok: valid, error: valid ? '' : 'Incorrect PIN.' });
         return;
       }
