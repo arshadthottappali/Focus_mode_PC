@@ -48,8 +48,25 @@ async function verifyUnlockProof(proof, settings) {
     if (proof.type !== 'pin' || !sm.pinHash) {
       return { ok: false, error: 'Strict Mode PIN is required.' };
     }
+    const { pinGuard } = await chrome.storage.local.get('pinGuard');
+    const guard = pinGuard || { fails: 0, lockedUntil: 0 };
+    if (guard.lockedUntil > Date.now()) {
+      const mins = Math.ceil((guard.lockedUntil - Date.now()) / 60000);
+      return { ok: false, error: `Too many PIN attempts. Try again in ${mins} min.` };
+    }
     const valid = await verifyPin(proof.pin || '', sm.pinHash);
-    return valid ? { ok: true } : { ok: false, error: 'Incorrect Strict Mode PIN.' };
+    if (valid) {
+      await chrome.storage.local.set({ pinGuard: { fails: 0, lockedUntil: 0 } });
+      return { ok: true };
+    }
+    const fails = (guard.fails || 0) + 1;
+    await chrome.storage.local.set({
+      pinGuard:
+        fails >= 5
+          ? { fails: 0, lockedUntil: Date.now() + 5 * 60000 }
+          : { fails, lockedUntil: 0 }
+    });
+    return { ok: false, error: 'Incorrect Strict Mode PIN.' };
   }
   if (sm.unlockMethod === 'challenge') {
     if (!pendingChallenge || proof.type !== 'challenge') {
