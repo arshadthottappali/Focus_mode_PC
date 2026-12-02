@@ -1,7 +1,6 @@
 import {
   formatCountdown,
-  formatDuration,
-  generateChallengeString
+  formatDuration
 } from '../shared/engine.js';
 
 const masterToggle = document.getElementById('masterToggle');
@@ -181,7 +180,7 @@ function closeStrictPanel() {
   }
 }
 
-function openStrictUnlock(actionFn, reasonText) {
+async function openStrictUnlock(actionFn, reasonText) {
   const sm = currentData.settings.strictMode;
   pendingStrictAction = actionFn;
   strictPanel.classList.remove('hidden');
@@ -201,14 +200,21 @@ function openStrictUnlock(actionFn, reasonText) {
     return;
   }
 
-  // Challenge friction mode
+  // Challenge friction mode — request single-use challenge from service worker
   strictDesc.textContent = `${reasonText} Complete the typing challenge and wait out the cooldown to unlock.`;
-  activeChallenge = generateChallengeString(sm.challengeLength || 36);
+  const chal = await send({ type: 'GET_UNLOCK_CHALLENGE' });
+  if (!chal.ok) {
+    showToast(chal.error || 'Could not generate challenge.', true);
+    closeStrictPanel();
+    return;
+  }
+
+  activeChallenge = chal.code;
   challengeCodeEl.textContent = activeChallenge;
   challengeInput.value = '';
   strictChallengeBox.classList.remove('hidden');
 
-  challengeSecondsLeft = sm.challengeCooldownSec || 20;
+  challengeSecondsLeft = chal.cooldownSec || 20;
   const updateBtn = () => {
     const matched = challengeInput.value === activeChallenge;
     if (challengeSecondsLeft > 0) {
@@ -245,10 +251,15 @@ async function handleEndDetox() {
     return;
   }
   if (res.strictLocked) {
-    openStrictUnlock(async () => {
-      await send({ type: 'END_DETOX', bypassVerified: true });
+    openStrictUnlock(async (unlockProof) => {
+      const retry = await send({ type: 'END_DETOX', unlockProof });
+      if (!retry.ok) {
+        showToast(retry.error || 'Unlock failed.', true);
+        return false;
+      }
       showToast('Detox unlocked.');
       await refresh();
+      return true;
     }, res.error);
   } else {
     showToast(res.error || 'Could not end detox.', true);
@@ -262,13 +273,17 @@ masterToggle.addEventListener('change', async () => {
     await refresh();
     return;
   }
-  // Revert checkbox immediately
   masterToggle.checked = !desired;
   if (res.strictLocked) {
-    openStrictUnlock(async () => {
-      await send({ type: 'TOGGLE_MASTER', enabled: desired, bypassVerified: true });
+    openStrictUnlock(async (unlockProof) => {
+      const retry = await send({ type: 'TOGGLE_MASTER', enabled: desired, unlockProof });
+      if (!retry.ok) {
+        showToast(retry.error || 'Unlock failed.', true);
+        return false;
+      }
       showToast('Focus Mode turned off.');
       await refresh();
+      return true;
     }, res.error);
   } else {
     showToast(res.error || 'Action blocked.', true);
@@ -278,14 +293,9 @@ masterToggle.addEventListener('change', async () => {
 document.getElementById('closeStrictBtn').addEventListener('click', closeStrictPanel);
 
 strictPinSubmit.addEventListener('click', async () => {
-  const verify = await send({ type: 'VERIFY_PIN', pin: strictPinInput.value });
-  if (!verify.ok) {
-    showToast(verify.error || 'Incorrect PIN', true);
-    return;
-  }
-  const fn = pendingStrictAction;
-  closeStrictPanel();
-  if (fn) await fn();
+  if (!pendingStrictAction) return;
+  const ok = await pendingStrictAction({ type: 'pin', pin: strictPinInput.value });
+  if (ok) closeStrictPanel();
 });
 
 challengeInput.addEventListener('paste', (e) => {
@@ -294,10 +304,9 @@ challengeInput.addEventListener('paste', (e) => {
 });
 
 challengeSubmit.addEventListener('click', async () => {
-  if (challengeInput.value !== activeChallenge || challengeSecondsLeft > 0) return;
-  const fn = pendingStrictAction;
-  closeStrictPanel();
-  if (fn) await fn();
+  if (challengeInput.value !== activeChallenge || challengeSecondsLeft > 0 || !pendingStrictAction) return;
+  const ok = await pendingStrictAction({ type: 'challenge', code: challengeInput.value });
+  if (ok) closeStrictPanel();
 });
 
 document.querySelectorAll('.chip[data-min]').forEach((btn) => {

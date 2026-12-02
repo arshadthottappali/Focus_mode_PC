@@ -1,0 +1,171 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { DEFAULT_SETTINGS, DEFAULT_RUNTIME } from '../src/shared/defaults.js';
+import {
+  evaluateUrlPolicy,
+  validateStrictSettingsChange,
+  hashPin,
+  verifyPin,
+  generateChallengeString,
+  urlMatchesPattern,
+  extractDomainFromUrl,
+  mergeSettings
+} from '../src/shared/engine.js';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+
+function makeLocalDate(year, month1, day, hour, minute = 0) {
+  return new Date(year, month1 - 1, day, hour, minute, 0, 0);
+}
+
+test('URL parser rejects non-HTTP(S) schemes and domain spoofing', () => {
+  assert.equal(extractDomainFromUrl('javascript:alert(1)'), '');
+  assert.equal(extractDomainFromUrl('data:text/html,<script>alert(1)</script>'), '');
+  assert.equal(extractDomainFromUrl('chrome://extensions'), '');
+  assert.equal(extractDomainFromUrl('file:///etc/passwd'), '');
+
+  assert.equal(urlMatchesPattern('https://evil-youtube.com/', 'youtube.com'), false);
+  assert.equal(urlMatchesPattern('https://youtube.com.evil.com/', 'youtube.com'), false);
+  assert.equal(urlMatchesPattern('https://m.youtube.com/watch?v=1', 'youtube.com'), true);
+  assert.equal(urlMatchesPattern('https://www.reddit.com/r/js', 'reddit.com'), true);
+});
+
+test('Case-insensitive path & mobile domain bypass attempts are blocked', () => {
+  const wed1100 = makeLocalDate(2026, 12, 2, 11, 0);
+
+  const upperShorts = evaluateUrlPolicy('https://www.youtube.com/SHORTS/xyz', DEFAULT_SETTINGS, DEFAULT_RUNTIME, wed1100);
+  assert.equal(upperShorts.action, 'block-full');
+
+  const mobileIgFeed = evaluateUrlPolicy('https://m.instagram.com/', DEFAULT_SETTINGS, DEFAULT_RUNTIME, wed1100);
+  assert.equal(mobileIgFeed.action, 'hide-feed');
+
+  const upperReels = evaluateUrlPolicy('https://www.instagram.com/REELS/123', DEFAULT_SETTINGS, DEFAULT_RUNTIME, wed1100);
+  assert.equal(upperReels.action, 'block-full');
+
+  const upperExplore = evaluateUrlPolicy('https://www.instagram.com/ExPlOrE/', DEFAULT_SETTINGS, DEFAULT_RUNTIME, wed1100);
+  assert.equal(upperExplore.action, 'block-full');
+});
+
+test('Strict Mode rejects all circumvention attempts during active lockout', async () => {
+  const wed1100 = makeLocalDate(2026, 12, 2, 11, 0);
+  const base = structuredClone(DEFAULT_SETTINGS);
+  base.strictMode.enabled = true;
+  base.strictMode.unlockMethod = 'none';
+  base.strictMode.pinHash = await hashPin('secret99');
+  base.usageRules[0].enabled = true;
+  base.usageRules[0].maxMinutesPerDay = 20;
+  base.usageRules[0].maxOpensPerDay = 5;
+
+  // 1. Weakening unlockMethod (none -> pin or challenge)
+  const weakenUnlock = structuredClone(base);
+  weakenUnlock.strictMode.unlockMethod = 'challenge';
+  assert.equal(validateStrictSettingsChange(base, weakenUnlock, DEFAULT_RUNTIME, wed1100).allowed, false);
+
+  // 2. Shortening challenge length or cooldown
+  const shorterChal = structuredClone(base);
+  shorterChal.strictMode.challengeLength = 12;
+  assert.equal(validateStrictSettingsChange(base, shorterChal, DEFAULT_RUNTIME, wed1100).allowed, false);
+
+  const shorterCool = structuredClone(base);
+  shorterCool.strictMode.challengeCooldownSec = 5;
+  assert.equal(validateStrictSettingsChange(base, shorterCool, DEFAULT_RUNTIME, wed1100).allowed, false);
+
+  // 3. Overwriting PIN during lockout
+  const changePin = structuredClone(base);
+  changePin.strictMode.pinHash = await hashPin('0000');
+  assert.equal(validateStrictSettingsChange(base, changePin, DEFAULT_RUNTIME, wed1100).allowed, false);
+
+  // 4. Raising maxOpensPerDay
+  const raiseOpens = structuredClone(base);
+  raiseOpens.usageRules[0].maxOpensPerDay = 10;
+  assert.equal(validateStrictSettingsChange(base, raiseOpens, DEFAULT_RUNTIME, wed1100).allowed, false);
+
+  // 5. Enabling periodic breaks during lockout
+  const enablePeriodic = structuredClone(base);
+  enablePeriodic.breaks.periodicEnabled = true;
+  assert.equal(validateStrictSettingsChange(base, enablePeriodic, DEFAULT_RUNTIME, wed1100).allowed, false);
+
+  // 6. Leaving Allowlist Mode during lockout
+  const allowBase = structuredClone(base);
+  allowBase.blockingMode = 'allowlist';
+  const leaveAllow = structuredClone(allowBase);
+  leaveAllow.blockingMode = 'blocklist';
+  assert.equal(validateStrictSettingsChange(allowBase, leaveAllow, DEFAULT_RUNTIME, wed1100).allowed, false);
+
+  // 7. Adding a new domain to Allowlist during lockout
+  const addAllowed = structuredClone(allowBase);
+  addAllowed.allowedDomains.push('youtube.com');
+  assert.equal(validateStrictSettingsChange(allowBase, addAllowed, DEFAULT_RUNTIME, wed1100).allowed, false);
+});
+
+test('PBKDF2 PIN hashing uses unique random salts and verifies accurately', async () => {
+  const h1 = await hashPin('my-strong-pin');
+  const h2 = await hashPin('my-strong-pin');
+  assert.ok(h1.startsWith('pbkdf2$'));
+  assert.notEqual(h1, h2, 'Each hash must use a unique random salt');
+
+  assert.equal(await verifyPin('my-strong-pin', h1), true);
+  assert.equal(await verifyPin('my-strong-pin', h2), true);
+  assert.equal(await verifyPin('wrong-pin', h1), false);
+  assert.equal(await verifyPin('my-strong-pin', 'invalid-hash-format'), false);
+  assert.equal(await verifyPin('my-strong-pin', ''), false);
+});
+
+test('Challenge generator clamps length and produces unique cryptographically random codes', () => {
+  const c1 = generateChallengeString(36);
+  const c2 = generateChallengeString(36);
+  assert.equal(c1.length, 36);
+  assert.notEqual(c1, c2);
+  assert.equal(generateChallengeString(2).length, 12);
+  assert.equal(generateChallengeString(999).length, 80);
+});
+
+test('mergeSettings bounds untrusted list sizes to prevent memory/CPU DoS', () => {
+  const huge = Array.from({ length: 2000 }, (_, i) => `site${i}.example.com`);
+  const merged = mergeSettings({ blockedSites: huge, blockingMode: 'invalid-mode' });
+  assert.equal(merged.blockedSites.length, 500);
+  assert.equal(merged.blockingMode, 'blocklist');
+});
+
+test('Static security audit: manifest, CSP hygiene, no eval/inline handlers, sender authorization', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  assert.equal(manifest.manifest_version, 3);
+
+  // Ensure no .js or .html files are exposed as web_accessible_resources
+  for (const war of manifest.web_accessible_resources || []) {
+    for (const res of war.resources || []) {
+      assert.equal(/\.js$/i.test(res), false, `JS should not be web_accessible: ${res}`);
+      assert.equal(/\.html$/i.test(res), false, `HTML should not be web_accessible: ${res}`);
+    }
+  }
+
+  // Scan all JS & HTML files under src/
+  const files = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(js|html)$/.test(entry.name)) files.push(full);
+    }
+  }
+  walk(path.join(ROOT, 'src'));
+
+  for (const file of files) {
+    const content = fs.readFileSync(file, 'utf8');
+    const rel = path.relative(ROOT, file);
+    assert.equal(/\beval\s*\(/.test(content), false, `eval() found in ${rel}`);
+    assert.equal(/\bnew\s+Function\s*\(/.test(content), false, `new Function() found in ${rel}`);
+    assert.equal(/\bdocument\.write\s*\(/.test(content), false, `document.write() found in ${rel}`);
+    if (file.endsWith('.html')) {
+      assert.equal(/\son[a-z]+\s*=/i.test(content), false, `Inline event handler found in ${rel}`);
+      assert.equal(/<script[^>]+src=["']https?:/i.test(content), false, `Remote script found in ${rel}`);
+    }
+  }
+
+  // Ensure service worker enforces sender checks and does not trust client bypassVerified
+  const sw = fs.readFileSync(path.join(ROOT, 'src/background/service-worker.js'), 'utf8');
+  assert.equal(sw.includes('bypassVerified'), false, 'Service worker must not trust client bypassVerified flag');
+  assert.equal(sw.includes('isExtensionPageSender'), true, 'Service worker must verify extension-page sender');
+});

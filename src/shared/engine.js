@@ -1,5 +1,11 @@
 import { CALM_PICTURES, DEFAULT_SETTINGS, DEFAULT_RUNTIME } from './defaults.js';
 
+const UNLOCK_STRICTNESS = {
+  challenge: 1,
+  pin: 2,
+  none: 3
+};
+
 /**
  * Format a Date as local YYYY-MM-DD.
  */
@@ -27,7 +33,7 @@ export function parseTimeToMinutes(timeStr) {
  */
 export function normalizeDomain(input) {
   if (!input || typeof input !== 'string') return '';
-  let s = input.trim().toLowerCase();
+  let s = input.trim().toLowerCase().slice(0, 253);
   s = s.replace(/^https?:\/\//, '');
   s = s.replace(/^www\./, '');
   s = s.replace(/\/+$/, '');
@@ -55,13 +61,12 @@ export function urlMatchesPattern(urlStr, pattern) {
   if (!clean) return false;
   try {
     const u = new URL(urlStr);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
     const host = u.hostname.toLowerCase().replace(/^www\./, '');
     const full = (host + u.pathname + u.search).toLowerCase();
-    // If pattern contains a slash, match prefix/substring of host+path
     if (clean.includes('/')) {
       return full.includes(clean);
     }
-    // Exact domain or subdomain match
     return host === clean || host.endsWith('.' + clean);
   } catch {
     return false;
@@ -98,9 +103,8 @@ export function evaluateSchedule(schedule, now = new Date()) {
     return null;
   }
 
-  // Overnight window (e.g. 22:00 -> 07:00) or 24h (startMin === endMin)
+  // Overnight window (e.g. 22:00 -> 07:00)
   if (startMin > endMin) {
-    // Late evening part (today's schedule)
     if (nowMin >= startMin && days.includes(todayDay)) {
       const end = new Date(now);
       end.setDate(end.getDate() + 1);
@@ -112,7 +116,6 @@ export function evaluateSchedule(schedule, now = new Date()) {
         source: 'schedule'
       };
     }
-    // Early morning tail (yesterday's schedule)
     const yesterdayDay = (todayDay + 6) % 7;
     if (nowMin < endMin && days.includes(yesterdayDay)) {
       const end = new Date(now);
@@ -174,7 +177,6 @@ export function getFocusState(settings, runtime, now = new Date()) {
   const r = { ...DEFAULT_RUNTIME, ...(runtime || {}) };
   const nowMs = now.getTime();
 
-  // Active on-demand Detox session
   const detoxActive =
     r.activeDetox && r.activeDetox.endsAt > nowMs
       ? {
@@ -185,7 +187,6 @@ export function getFocusState(settings, runtime, now = new Date()) {
         }
       : null;
 
-  // Active scheduled lockouts
   const activeSchedules = [];
   if (s.masterEnabled) {
     for (const sched of s.schedules || []) {
@@ -194,25 +195,21 @@ export function getFocusState(settings, runtime, now = new Date()) {
     }
   }
 
-  // Active manual/emergency break
   let activeBreak = null;
   if (r.activeBreak && r.activeBreak.endsAt > nowMs) {
     activeBreak = r.activeBreak;
   }
 
-  // Combine Detox + Schedules
   const reasons = [];
   if (detoxActive) reasons.push(detoxActive);
   for (const sc of activeSchedules) reasons.push(sc);
 
   const isScheduledOrDetox = reasons.length > 0;
 
-  // Periodic break only applies when focus is active and no manual break is running
   if (!activeBreak && isScheduledOrDetox) {
     activeBreak = evaluatePeriodicBreak(s, now);
   }
 
-  // Latest end time among active reasons
   let endsAt = null;
   let primaryReason = null;
   for (const item of reasons) {
@@ -223,12 +220,10 @@ export function getFocusState(settings, runtime, now = new Date()) {
   }
 
   const isBlocking = isScheduledOrDetox && !activeBreak;
-  const isStrictLocked = Boolean(s.strictMode?.enabled && isScheduledOrDetox);
-
-  // Check exceeded usage rules for today
   const dateKey = getDateKey(now);
   const todayUsage = (r.usageByDate && r.usageByDate[dateKey]) || {};
   const exceededUsageDomains = [];
+
   if (s.masterEnabled) {
     for (const rule of s.usageRules || []) {
       if (!rule.enabled || !rule.domain) continue;
@@ -250,6 +245,10 @@ export function getFocusState(settings, runtime, now = new Date()) {
     }
   }
 
+  const isStrictLocked = Boolean(
+    s.strictMode?.enabled && (isScheduledOrDetox || exceededUsageDomains.length > 0)
+  );
+
   const emergencyUsedToday = (r.emergencyBreaksUsed && r.emergencyBreaksUsed[dateKey]) || 0;
   const emergencyRemaining = Math.max(
     0,
@@ -260,7 +259,7 @@ export function getFocusState(settings, runtime, now = new Date()) {
     masterEnabled: s.masterEnabled,
     isBlocking,
     isScheduledOrDetox,
-    isStrictLocked: isStrictLocked || Boolean(s.strictMode?.enabled && exceededUsageDomains.length > 0),
+    isStrictLocked,
     activeBreak,
     primaryReason,
     reasons,
@@ -273,10 +272,6 @@ export function getFocusState(settings, runtime, now = new Date()) {
 
 /**
  * Determine what action should be applied to a specific URL right now.
- * Returns:
- *   { action: 'none' }
- *   { action: 'hide-feed', target: 'youtube-home' | 'youtube-shorts' | 'instagram-feed' | 'instagram-reels' | 'instagram-explore', reason, endsAt }
- *   { action: 'block-full', reason, endsAt }
  */
 export function evaluateUrlPolicy(urlStr, settings, runtime, now = new Date()) {
   const s = mergeSettings(settings);
@@ -286,12 +281,12 @@ export function evaluateUrlPolicy(urlStr, settings, runtime, now = new Date()) {
 
   let pathname = '/';
   try {
-    pathname = new URL(urlStr).pathname || '/';
+    pathname = (new URL(urlStr).pathname || '/').toLowerCase();
   } catch {
     return { action: 'none', state };
   }
 
-  // 1. Check usage-based lockout (applies whenever masterEnabled is true and not on break)
+  // 1. Check usage-based lockout
   if (!state.activeBreak && state.exceededUsageDomains.length > 0) {
     for (const ex of state.exceededUsageDomains) {
       if (domain === ex.domain || domain.endsWith('.' + ex.domain)) {
@@ -305,7 +300,7 @@ export function evaluateUrlPolicy(urlStr, settings, runtime, now = new Date()) {
     }
   }
 
-  // 2. If not currently in an active blocking window (or on a break), allow
+  // 2. If not currently blocking (or on break), allow
   if (!state.isBlocking) {
     return { action: 'none', state };
   }
@@ -313,7 +308,7 @@ export function evaluateUrlPolicy(urlStr, settings, runtime, now = new Date()) {
   const reasonName = state.primaryReason?.name || 'Focus Mode';
   const endsAt = state.endsAt;
 
-  // 3. Allowlist Mode: block everything NOT in allowedDomains
+  // 3. Allowlist Mode
   if (s.blockingMode === 'allowlist') {
     const allowed = (s.allowedDomains || []).some((p) => urlMatchesPattern(urlStr, p));
     if (!allowed) {
@@ -332,31 +327,63 @@ export function evaluateUrlPolicy(urlStr, settings, runtime, now = new Date()) {
     if (s.feeds.youtubeFullSite) {
       return { action: 'block-full', reason: reasonName, endsAt, state };
     }
-    if (s.feeds.youtubeShorts && pathname.startsWith('/shorts')) {
-      return { action: 'block-full', target: 'youtube-shorts', reason: `${reasonName} · YouTube Shorts`, endsAt, state };
+    if (s.feeds.youtubeShorts && (pathname === '/shorts' || pathname.startsWith('/shorts/'))) {
+      return {
+        action: 'block-full',
+        target: 'youtube-shorts',
+        reason: `${reasonName} · YouTube Shorts`,
+        endsAt,
+        state
+      };
     }
     if (s.feeds.youtubeHome && (pathname === '/' || pathname === '' || pathname === '/feed/recommended')) {
-      return { action: 'hide-feed', target: 'youtube-home', reason: `${reasonName} · YouTube Home`, endsAt, state };
+      return {
+        action: 'hide-feed',
+        target: 'youtube-home',
+        reason: `${reasonName} · YouTube Home`,
+        endsAt,
+        state
+      };
     }
-    // Even on other YouTube pages (watch/search), still hide Shorts shelves if youtubeShorts is enabled
     if (s.feeds.youtubeShorts) {
       return { action: 'hide-shorts-shelf', target: 'youtube-shorts-shelf', reason: reasonName, endsAt, state };
     }
     return { action: 'none', state };
   }
 
-  if (domain === 'instagram.com') {
+  if (domain === 'instagram.com' || domain === 'm.instagram.com') {
     if (s.feeds.instagramFullSite) {
       return { action: 'block-full', reason: reasonName, endsAt, state };
     }
-    if (s.feeds.instagramReels && (pathname.startsWith('/reels') || pathname.startsWith('/reel/'))) {
-      return { action: 'block-full', target: 'instagram-reels', reason: `${reasonName} · Instagram Reels`, endsAt, state };
+    if (
+      s.feeds.instagramReels &&
+      (pathname === '/reels' || pathname.startsWith('/reels/') || pathname.startsWith('/reel/'))
+    ) {
+      return {
+        action: 'block-full',
+        target: 'instagram-reels',
+        reason: `${reasonName} · Instagram Reels`,
+        endsAt,
+        state
+      };
     }
-    if (s.feeds.instagramExplore && pathname.startsWith('/explore')) {
-      return { action: 'block-full', target: 'instagram-explore', reason: `${reasonName} · Instagram Explore`, endsAt, state };
+    if (s.feeds.instagramExplore && (pathname === '/explore' || pathname.startsWith('/explore/'))) {
+      return {
+        action: 'block-full',
+        target: 'instagram-explore',
+        reason: `${reasonName} · Instagram Explore`,
+        endsAt,
+        state
+      };
     }
     if (s.feeds.instagramFeed && (pathname === '/' || pathname === '')) {
-      return { action: 'hide-feed', target: 'instagram-feed', reason: `${reasonName} · Instagram Feed`, endsAt, state };
+      return {
+        action: 'hide-feed',
+        target: 'instagram-feed',
+        reason: `${reasonName} · Instagram Feed`,
+        endsAt,
+        state
+      };
     }
     return { action: 'none', state };
   }
@@ -384,29 +411,42 @@ export function validateStrictSettingsChange(oldSettings, newSettings, runtime, 
     return { allowed: true };
   }
 
-  // Cannot disable master switch
   if (prev.masterEnabled && !next.masterEnabled) {
     return { allowed: false, reason: 'Cannot turn off Focus Mode while Strict Mode is active.' };
   }
 
-  // Cannot turn off Strict Mode itself
   if (prev.strictMode.enabled && !next.strictMode.enabled) {
     return { allowed: false, reason: 'Cannot disable Strict Mode during an active lockout.' };
   }
 
-  // Cannot switch from stricter allowlist mode back to blocklist mode
+  // Cannot weaken unlockMethod (none > pin > challenge)
+  const prevRank = UNLOCK_STRICTNESS[prev.strictMode.unlockMethod] || 1;
+  const nextRank = UNLOCK_STRICTNESS[next.strictMode.unlockMethod] || 1;
+  if (nextRank < prevRank) {
+    return { allowed: false, reason: 'Cannot weaken Strict Mode unlock method during an active lockout.' };
+  }
+
+  // Cannot weaken challenge length/cooldown or replace PIN during active lockout
+  if (next.strictMode.challengeLength < prev.strictMode.challengeLength) {
+    return { allowed: false, reason: 'Cannot shorten the challenge length during a strict lockout.' };
+  }
+  if (next.strictMode.challengeCooldownSec < prev.strictMode.challengeCooldownSec) {
+    return { allowed: false, reason: 'Cannot shorten the challenge cooldown during a strict lockout.' };
+  }
+  if (prev.strictMode.pinHash && next.strictMode.pinHash !== prev.strictMode.pinHash) {
+    return { allowed: false, reason: 'Cannot change or clear the Strict Mode PIN during an active lockout.' };
+  }
+
   if (prev.blockingMode === 'allowlist' && next.blockingMode !== 'allowlist') {
     return { allowed: false, reason: 'Cannot leave Allowlist Mode during an active lockout.' };
   }
 
-  // Cannot turn off any currently-enabled feed hide toggles
   for (const key of Object.keys(prev.feeds)) {
     if (prev.feeds[key] && !next.feeds[key]) {
       return { allowed: false, reason: 'Cannot unhide feeds during a strict lockout.' };
     }
   }
 
-  // Cannot remove any blocked site
   const nextBlockedSet = new Set((next.blockedSites || []).map(normalizeDomain));
   for (const site of prev.blockedSites || []) {
     const norm = normalizeDomain(site);
@@ -415,7 +455,6 @@ export function validateStrictSettingsChange(oldSettings, newSettings, runtime, 
     }
   }
 
-  // In allowlist mode, cannot add new allowed domains
   if (prev.blockingMode === 'allowlist') {
     const prevAllowedSet = new Set((prev.allowedDomains || []).map(normalizeDomain));
     for (const dom of next.allowedDomains || []) {
@@ -426,7 +465,6 @@ export function validateStrictSettingsChange(oldSettings, newSettings, runtime, 
     }
   }
 
-  // Cannot disable or shorten any currently active schedule
   for (const prevSched of prev.schedules || []) {
     const wasActive = evaluateSchedule(prevSched, now);
     if (!wasActive) continue;
@@ -440,25 +478,41 @@ export function validateStrictSettingsChange(oldSettings, newSettings, runtime, 
     }
   }
 
-  // Cannot relax enabled usage rules
   for (const prevRule of prev.usageRules || []) {
     if (!prevRule.enabled) continue;
     const match = (next.usageRules || []).find((x) => x.id === prevRule.id);
     if (!match || !match.enabled) {
       return { allowed: false, reason: `Cannot disable usage limit for "${prevRule.domain}" during a strict lockout.` };
     }
-    if (prevRule.maxMinutesPerDay > 0 && (match.maxMinutesPerDay === 0 || match.maxMinutesPerDay > prevRule.maxMinutesPerDay)) {
+    if (
+      prevRule.maxMinutesPerDay > 0 &&
+      (match.maxMinutesPerDay === 0 || match.maxMinutesPerDay > prevRule.maxMinutesPerDay)
+    ) {
       return { allowed: false, reason: `Cannot increase time limit for "${prevRule.domain}" during a strict lockout.` };
+    }
+    if (
+      prevRule.maxOpensPerDay > 0 &&
+      (match.maxOpensPerDay === 0 || match.maxOpensPerDay > prevRule.maxOpensPerDay)
+    ) {
+      return { allowed: false, reason: `Cannot increase opens limit for "${prevRule.domain}" during a strict lockout.` };
     }
   }
 
-  // Cannot increase emergency break allowances
   if (
     (!prev.breaks.emergencyEnabled && next.breaks.emergencyEnabled) ||
     next.breaks.emergencyMaxPerDay > prev.breaks.emergencyMaxPerDay ||
     next.breaks.emergencyDurationMin > prev.breaks.emergencyDurationMin
   ) {
     return { allowed: false, reason: 'Cannot expand emergency breaks during a strict lockout.' };
+  }
+
+  if (
+    (!prev.breaks.periodicEnabled && next.breaks.periodicEnabled) ||
+    (prev.breaks.periodicEnabled &&
+      (next.breaks.periodicBreakMin > prev.breaks.periodicBreakMin ||
+        next.breaks.periodicWorkMin < prev.breaks.periodicWorkMin))
+  ) {
+    return { allowed: false, reason: 'Cannot widen periodic breaks during a strict lockout.' };
   }
 
   return { allowed: true };
@@ -471,16 +525,14 @@ export function pickCalmPicture(mode = 'rotate-daily', now = new Date()) {
   const byId = CALM_PICTURES.find((p) => p.id === mode);
   if (byId) return byId;
   if (mode === 'rotate-visit') {
-    return CALM_PICTURES[Math.floor(Math.random() * CALM_PICTURES.length)];
+    const rand = new Uint32Array(1);
+    crypto.getRandomValues(rand);
+    return CALM_PICTURES[rand[0] % CALM_PICTURES.length];
   }
-  // Default: rotate daily deterministically
   const dayNumber = Math.floor(now.getTime() / 86400000);
   return CALM_PICTURES[dayNumber % CALM_PICTURES.length];
 }
 
-/**
- * Format milliseconds into human-readable countdown "2h 14m 05s".
- */
 export function formatCountdown(ms) {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(totalSec / 3600);
@@ -492,9 +544,6 @@ export function formatCountdown(ms) {
   return `${m}m ${String(s).padStart(2, '0')}s`;
 }
 
-/**
- * Format seconds into compact duration like "1h 24m" or "12m".
- */
 export function formatDuration(seconds) {
   const mins = Math.floor((seconds || 0) / 60);
   const h = Math.floor(mins / 60);
@@ -505,44 +554,124 @@ export function formatDuration(seconds) {
 }
 
 /**
- * Generate a random alphanumeric challenge string for Strict Mode friction unlock.
+ * Generate a cryptographically random challenge string for Strict Mode friction unlock.
  */
 export function generateChallengeString(length = 36) {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  const clamped = Math.max(12, Math.min(80, Number(length) || 36));
+  const bytes = new Uint8Array(clamped);
+  crypto.getRandomValues(bytes);
   let out = '';
-  for (let i = 0; i < length; i++) {
-    out += chars[Math.floor(Math.random() * chars.length)];
+  for (let i = 0; i < clamped; i++) {
+    out += chars[bytes[i] % chars.length];
   }
   return out;
 }
 
-/**
- * Hash a PIN/passphrase with SHA-256 (Web Crypto API).
- */
-export async function hashPin(pin) {
-  const data = new TextEncoder().encode(String(pin));
-  const hashBuf = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(hashBuf))
+function bytesToHex(bytes) {
+  return Array.from(bytes)
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
 }
 
+function hexToBytes(hex) {
+  const clean = String(hex || '');
+  if (clean.length % 2 !== 0) return new Uint8Array(0);
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+function constantTimeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 /**
- * Deep-merge saved settings with defaults so missing keys never crash.
+ * Hash a PIN/passphrase with PBKDF2-SHA256 (100,000 iterations + random 16-byte salt).
+ * Format: "pbkdf2$<saltHex>$<derivedHex>"
+ */
+export async function hashPin(pin) {
+  const salt = new Uint8Array(16);
+  crypto.getRandomValues(salt);
+  const keyMat = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(String(pin)),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+    keyMat,
+    256
+  );
+  return `pbkdf2$${bytesToHex(salt)}$${bytesToHex(new Uint8Array(bits))}`;
+}
+
+/**
+ * Verify a candidate PIN against a stored PBKDF2 hash (constant-time).
+ */
+export async function verifyPin(pin, storedHash) {
+  if (!storedHash || typeof storedHash !== 'string') return false;
+  const parts = storedHash.split('$');
+  if (parts.length !== 3 || parts[0] !== 'pbkdf2') return false;
+  const salt = hexToBytes(parts[1]);
+  const expectedHex = parts[2];
+  if (salt.length !== 16 || expectedHex.length !== 64) return false;
+
+  const keyMat = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(String(pin)),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+    keyMat,
+    256
+  );
+  const actualHex = bytesToHex(new Uint8Array(bits));
+  return constantTimeEqual(actualHex, expectedHex);
+}
+
+/**
+ * Deep-merge saved settings with defaults and sanitize bounds.
  */
 export function mergeSettings(saved) {
   if (!saved || typeof saved !== 'object') {
     return structuredClone(DEFAULT_SETTINGS);
   }
+  const blockedSites = Array.isArray(saved.blockedSites)
+    ? saved.blockedSites.map(normalizeDomain).filter(Boolean).slice(0, 500)
+    : [...DEFAULT_SETTINGS.blockedSites];
+  const allowedDomains = Array.isArray(saved.allowedDomains)
+    ? saved.allowedDomains.map(normalizeDomain).filter(Boolean).slice(0, 500)
+    : [...DEFAULT_SETTINGS.allowedDomains];
+  const schedules = Array.isArray(saved.schedules)
+    ? saved.schedules.slice(0, 50)
+    : structuredClone(DEFAULT_SETTINGS.schedules);
+  const usageRules = Array.isArray(saved.usageRules)
+    ? saved.usageRules.slice(0, 100)
+    : structuredClone(DEFAULT_SETTINGS.usageRules);
+
   return {
     ...DEFAULT_SETTINGS,
     ...saved,
+    blockingMode: saved.blockingMode === 'allowlist' ? 'allowlist' : 'blocklist',
     feeds: { ...DEFAULT_SETTINGS.feeds, ...(saved.feeds || {}) },
     breaks: { ...DEFAULT_SETTINGS.breaks, ...(saved.breaks || {}) },
     strictMode: { ...DEFAULT_SETTINGS.strictMode, ...(saved.strictMode || {}) },
-    blockedSites: Array.isArray(saved.blockedSites) ? saved.blockedSites : [...DEFAULT_SETTINGS.blockedSites],
-    allowedDomains: Array.isArray(saved.allowedDomains) ? saved.allowedDomains : [...DEFAULT_SETTINGS.allowedDomains],
-    schedules: Array.isArray(saved.schedules) ? saved.schedules : structuredClone(DEFAULT_SETTINGS.schedules),
-    usageRules: Array.isArray(saved.usageRules) ? saved.usageRules : structuredClone(DEFAULT_SETTINGS.usageRules)
+    blockedSites,
+    allowedDomains,
+    schedules,
+    usageRules
   };
 }

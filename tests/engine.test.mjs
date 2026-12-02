@@ -8,6 +8,7 @@ import {
   validateStrictSettingsChange,
   pickCalmPicture,
   hashPin,
+  verifyPin,
   getDateKey
 } from '../src/shared/engine.js';
 
@@ -159,16 +160,16 @@ test('Strict Mode allows stricter changes but rejects lenient changes during act
   assert.equal(validateStrictSettingsChange(prev, shortenSched, DEFAULT_RUNTIME, wed1100).allowed, false);
 });
 
-test('Calm picture selector and SHA-256 PIN hashing work deterministically', async () => {
+test('Calm picture selector and salted PBKDF2 PIN hashing work accurately', async () => {
   const pic = pickCalmPicture('zen-garden');
   assert.equal(pic.id, 'zen-garden');
 
   const h1 = await hashPin('1234');
   const h2 = await hashPin('1234');
-  const h3 = await hashPin('4321');
-  assert.equal(h1, h2);
-  assert.notEqual(h1, h3);
-  assert.equal(h1.length, 64);
+  assert.notEqual(h1, h2);
+  assert.equal(await verifyPin('1234', h1), true);
+  assert.equal(await verifyPin('1234', h2), true);
+  assert.equal(await verifyPin('4321', h1), false);
 
   const state = getFocusState(DEFAULT_SETTINGS, DEFAULT_RUNTIME, makeLocalDate(2026, 12, 2, 11, 0));
   assert.equal(state.isBlocking, true);

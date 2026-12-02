@@ -7,18 +7,68 @@ import {
   evaluateUrlPolicy,
   validateStrictSettingsChange,
   pickCalmPicture,
-  hashPin,
+  generateChallengeString,
+  verifyPin,
   mergeSettings
 } from '../shared/engine.js';
 
 const ALARM_TICK = 'focus-mode-tick';
 
-// In-memory active tab tracker (persisted on tab/window change and alarm ticks)
 let tracking = {
   domain: '',
   tabId: null,
   startedAt: 0
 };
+
+// One-time challenge issued by the service worker for Strict Mode friction unlock
+let pendingChallenge = null;
+
+/**
+ * Only allow privileged extension messages from our own popup/options pages (never from web content scripts).
+ */
+function isExtensionPageSender(sender) {
+  if (!sender || sender.id !== chrome.runtime.id) return false;
+  if (sender.tab) return false;
+  const extOrigin = chrome.runtime.getURL('');
+  return typeof sender.url === 'string' && sender.url.startsWith(extOrigin);
+}
+
+/**
+ * Server-side verification of Strict Mode early-exit proof.
+ */
+async function verifyUnlockProof(proof, settings) {
+  const sm = settings.strictMode || {};
+  if (sm.unlockMethod === 'none') {
+    return { ok: false, error: 'Strict Mode is set to Unbreakable until the timer finishes.' };
+  }
+  if (!proof || typeof proof !== 'object') {
+    return { ok: false, error: 'Unlock verification required.' };
+  }
+  if (sm.unlockMethod === 'pin') {
+    if (proof.type !== 'pin' || !sm.pinHash) {
+      return { ok: false, error: 'Strict Mode PIN is required.' };
+    }
+    const valid = await verifyPin(proof.pin || '', sm.pinHash);
+    return valid ? { ok: true } : { ok: false, error: 'Incorrect Strict Mode PIN.' };
+  }
+  if (sm.unlockMethod === 'challenge') {
+    if (!pendingChallenge || proof.type !== 'challenge') {
+      return { ok: false, error: 'No active unlock challenge. Please request a new one.' };
+    }
+    const cooldownMs = Math.max(5, Number(sm.challengeCooldownSec) || 20) * 1000;
+    const elapsed = Date.now() - pendingChallenge.issuedAt;
+    if (elapsed < cooldownMs) {
+      return { ok: false, error: 'Cooldown has not finished yet.' };
+    }
+    if (proof.code !== pendingChallenge.code) {
+      return { ok: false, error: 'Challenge code does not match.' };
+    }
+    // Single-use: invalidate immediately after verification
+    pendingChallenge = null;
+    return { ok: true };
+  }
+  return { ok: false, error: 'Unsupported unlock method.' };
+}
 
 async function loadState() {
   const data = await chrome.storage.local.get(['settings', 'runtime']);
@@ -28,7 +78,6 @@ async function loadState() {
 }
 
 async function saveRuntime(runtime) {
-  // Keep only last 14 days of usage stats
   const keys = Object.keys(runtime.usageByDate || {}).sort();
   if (keys.length > 14) {
     for (const k of keys.slice(0, keys.length - 14)) {
@@ -74,7 +123,6 @@ async function flushUsage(nowMs = Date.now()) {
   const { settings, runtime } = await loadState();
   const state = getFocusState(settings, runtime, new Date(nowMs));
 
-  // Don't count time if the domain is currently fully blocked
   const policy = evaluateUrlPolicy(`https://${tracking.domain}/`, settings, runtime, new Date(nowMs));
   if (policy.action === 'block-full') return;
 
@@ -85,7 +133,6 @@ async function flushUsage(nowMs = Date.now()) {
   entry.seconds += elapsedSec;
   runtime.usageByDate[dateKey][tracking.domain] = entry;
 
-  // Check usage rule warnings / triggers
   if (settings.masterEnabled && !state.activeBreak) {
     for (const rule of settings.usageRules || []) {
       if (!rule.enabled || !rule.domain) continue;
@@ -190,7 +237,6 @@ async function cleanupExpiredTimers() {
   await updateBadge(settings, runtime);
 }
 
-// Lifecycle hooks
 chrome.runtime.onInstalled.addListener(async () => {
   const data = await chrome.storage.local.get(['settings', 'runtime']);
   if (!data.settings) {
@@ -255,14 +301,64 @@ chrome.storage.onChanged.addListener(async () => {
   await updateBadge(settings, runtime);
 });
 
-// Message router for popup, options, and content scripts
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
+    if (!sender || sender.id !== chrome.runtime.id) {
+      sendResponse({ ok: false, error: 'Unauthorized sender' });
+      return;
+    }
+
     await cleanupExpiredTimers();
     const { settings, runtime } = await loadState();
     const now = new Date();
+    const type = msg?.type;
 
-    switch (msg?.type) {
+    // Messages allowed from content scripts (least privilege)
+    if (type === 'EVALUATE_URL') {
+      const targetUrl = sender?.tab?.url || msg.url || '';
+      const policy = evaluateUrlPolicy(targetUrl, settings, runtime, now);
+      const calmPicture = pickCalmPicture(settings.calmPictureMode, now);
+      // Only send minimal settings needed by content script (never expose pinHash)
+      const safeSettings = {
+        feeds: settings.feeds,
+        breaks: settings.breaks
+      };
+      sendResponse({ ok: true, policy, calmPicture, settings: safeSettings });
+      return;
+    }
+
+    if (type === 'START_EMERGENCY_BREAK') {
+      const state = getFocusState(settings, runtime, now);
+      if (!settings.breaks.emergencyEnabled) {
+        sendResponse({ ok: false, error: 'Emergency breaks are disabled in settings.' });
+        return;
+      }
+      if (state.emergencyRemaining <= 0) {
+        sendResponse({ ok: false, error: 'No emergency breaks remaining today.' });
+        return;
+      }
+      const durationMin = Math.max(1, Math.min(30, Number(settings.breaks.emergencyDurationMin) || 5));
+      const startedAt = Date.now();
+      runtime.activeBreak = {
+        startedAt,
+        endsAt: startedAt + durationMin * 60 * 1000,
+        type: 'emergency'
+      };
+      if (!runtime.emergencyBreaksUsed) runtime.emergencyBreaksUsed = {};
+      runtime.emergencyBreaksUsed[state.dateKey] = (runtime.emergencyBreaksUsed[state.dateKey] || 0) + 1;
+      await saveRuntime(runtime);
+      await updateBadge(settings, runtime);
+      sendResponse({ ok: true, runtime, focusState: getFocusState(settings, runtime) });
+      return;
+    }
+
+    // All remaining messages are privileged and MUST come from popup/options pages
+    if (!isExtensionPageSender(sender)) {
+      sendResponse({ ok: false, error: 'Privileged action denied from content script.' });
+      return;
+    }
+
+    switch (type) {
       case 'GET_STATE': {
         const focusState = getFocusState(settings, runtime, now);
         const calmPicture = pickCalmPicture(settings.calmPictureMode, now);
@@ -270,20 +366,27 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return;
       }
 
-      case 'EVALUATE_URL': {
-        const targetUrl = msg.url || sender?.tab?.url || '';
-        const policy = evaluateUrlPolicy(targetUrl, settings, runtime, now);
-        const calmPicture = pickCalmPicture(settings.calmPictureMode, now);
-        sendResponse({ ok: true, policy, calmPicture, settings });
+      case 'GET_UNLOCK_CHALLENGE': {
+        const length = settings.strictMode?.challengeLength || 36;
+        const cooldownSec = settings.strictMode?.challengeCooldownSec || 20;
+        const code = generateChallengeString(length);
+        pendingChallenge = { code, issuedAt: Date.now() };
+        sendResponse({ ok: true, code, cooldownSec });
         return;
       }
 
       case 'TOGGLE_MASTER': {
         const desired = Boolean(msg.enabled);
         const nextSettings = { ...settings, masterEnabled: desired };
-        if (!msg.bypassVerified) {
-          const check = validateStrictSettingsChange(settings, nextSettings, runtime, now);
-          if (!check.allowed) {
+        const check = validateStrictSettingsChange(settings, nextSettings, runtime, now);
+        if (!check.allowed) {
+          if (msg.unlockProof) {
+            const verified = await verifyUnlockProof(msg.unlockProof, settings);
+            if (!verified.ok) {
+              sendResponse({ ok: false, error: verified.error, strictLocked: true });
+              return;
+            }
+          } else {
             sendResponse({ ok: false, error: check.reason, strictLocked: true });
             return;
           }
@@ -296,10 +399,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
       case 'START_DETOX': {
         const minutes = Math.max(1, Math.min(1440, Number(msg.minutes) || 60));
-        const label = (msg.label || `Detox (${minutes}m)`).trim();
+        const label = String(msg.label || `Detox (${minutes}m)`).trim().slice(0, 60);
         const startedAt = Date.now();
         const endsAt = startedAt + minutes * 60 * 1000;
-        // If a strict detox is already running, only allow extending it
         if (runtime.activeDetox && runtime.activeDetox.endsAt > startedAt && settings.strictMode.enabled) {
           if (endsAt <= runtime.activeDetox.endsAt) {
             sendResponse({ ok: false, error: 'Strict Mode is active — you can only extend your Detox timer.' });
@@ -316,36 +418,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
       case 'END_DETOX': {
         const state = getFocusState(settings, runtime, now);
-        if (state.isStrictLocked && !msg.bypassVerified) {
-          sendResponse({ ok: false, error: 'Cannot end Detox early while Strict Mode is active.', strictLocked: true });
-          return;
+        if (state.isStrictLocked) {
+          if (msg.unlockProof) {
+            const verified = await verifyUnlockProof(msg.unlockProof, settings);
+            if (!verified.ok) {
+              sendResponse({ ok: false, error: verified.error, strictLocked: true });
+              return;
+            }
+          } else {
+            sendResponse({ ok: false, error: 'Cannot end Detox early while Strict Mode is active.', strictLocked: true });
+            return;
+          }
         }
         runtime.activeDetox = null;
-        await saveRuntime(runtime);
-        await updateBadge(settings, runtime);
-        sendResponse({ ok: true, runtime, focusState: getFocusState(settings, runtime) });
-        return;
-      }
-
-      case 'START_EMERGENCY_BREAK': {
-        const state = getFocusState(settings, runtime, now);
-        if (!settings.breaks.emergencyEnabled) {
-          sendResponse({ ok: false, error: 'Emergency breaks are disabled in settings.' });
-          return;
-        }
-        if (state.emergencyRemaining <= 0) {
-          sendResponse({ ok: false, error: 'No emergency breaks remaining today.' });
-          return;
-        }
-        const durationMin = Math.max(1, Math.min(30, Number(settings.breaks.emergencyDurationMin) || 5));
-        const startedAt = Date.now();
-        runtime.activeBreak = {
-          startedAt,
-          endsAt: startedAt + durationMin * 60 * 1000,
-          type: 'emergency'
-        };
-        if (!runtime.emergencyBreaksUsed) runtime.emergencyBreaksUsed = {};
-        runtime.emergencyBreaksUsed[state.dateKey] = (runtime.emergencyBreaksUsed[state.dateKey] || 0) + 1;
         await saveRuntime(runtime);
         await updateBadge(settings, runtime);
         sendResponse({ ok: true, runtime, focusState: getFocusState(settings, runtime) });
@@ -362,23 +447,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
       case 'SAVE_SETTINGS': {
         const nextSettings = mergeSettings(msg.settings);
-        if (!msg.bypassVerified) {
-          const check = validateStrictSettingsChange(settings, nextSettings, runtime, now);
-          if (!check.allowed) {
-            sendResponse({ ok: false, error: check.reason, strictLocked: true });
-            return;
-          }
+        const check = validateStrictSettingsChange(settings, nextSettings, runtime, now);
+        if (!check.allowed) {
+          sendResponse({ ok: false, error: check.reason, strictLocked: true });
+          return;
         }
         await chrome.storage.local.set({ settings: nextSettings });
         await updateBadge(nextSettings, runtime);
         sendResponse({ ok: true, settings: nextSettings, focusState: getFocusState(nextSettings, runtime, now) });
-        return;
-      }
-
-      case 'VERIFY_PIN': {
-        const hashed = await hashPin(msg.pin || '');
-        const valid = Boolean(settings.strictMode.pinHash && hashed === settings.strictMode.pinHash);
-        sendResponse({ ok: valid, error: valid ? '' : 'Incorrect PIN.' });
         return;
       }
 
@@ -389,5 +465,5 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     sendResponse({ ok: false, error: err?.message || String(err) });
   });
 
-  return true; // keep channel open for async response
+  return true;
 });

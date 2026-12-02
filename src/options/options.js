@@ -108,13 +108,15 @@ function renderSchedules() {
       <div class="day-pills"></div>
       <div class="time-row">
         <span class="muted">From</span>
-        <input type="time" class="input sched-start" value="${sched.startTime || '09:00'}" />
+        <input type="time" class="input sched-start" />
         <span class="muted">to</span>
-        <input type="time" class="input sched-end" value="${sched.endTime || '17:00'}" />
+        <input type="time" class="input sched-end" />
       </div>
     `;
 
     card.querySelector('.sched-name').value = sched.name || '';
+    card.querySelector('.sched-start').value = sched.startTime || '09:00';
+    card.querySelector('.sched-end').value = sched.endTime || '17:00';
     const pillsEl = card.querySelector('.day-pills');
 
     DAY_NAMES.forEach((label, idx) => {
@@ -294,16 +296,18 @@ function renderUsageRules() {
       <div class="two-col-tight">
         <div class="field-row">
           <label>Max Minutes / Day (0 = off)</label>
-          <input type="number" class="input ur-mins" min="0" max="1440" value="${rule.maxMinutesPerDay || 0}" />
+          <input type="number" class="input ur-mins" min="0" max="1440" />
         </div>
         <div class="field-row">
           <label>Max Opens / Day (0 = off)</label>
-          <input type="number" class="input ur-opens" min="0" max="500" value="${rule.maxOpensPerDay || 0}" />
+          <input type="number" class="input ur-opens" min="0" max="500" />
         </div>
       </div>
     `;
 
     card.querySelector('.ur-domain').value = rule.domain || '';
+    card.querySelector('.ur-mins').value = String(Number(rule.maxMinutesPerDay) || 0);
+    card.querySelector('.ur-opens').value = String(Number(rule.maxOpensPerDay) || 0);
 
     const updateRule = (patch) => {
       const next = structuredClone(stateData.settings);
