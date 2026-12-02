@@ -56,7 +56,15 @@ document.querySelectorAll('.nav-btn').forEach((btn) => {
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+    if (btn.dataset.tab === 'stats') {
+      loadAndRender();
+    }
   });
+});
+
+document.getElementById('refreshStatsBtn').addEventListener('click', async () => {
+  await loadAndRender();
+  showToast('Usage stats refreshed');
 });
 
 function renderSidebar() {

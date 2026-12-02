@@ -13,12 +13,38 @@ import {
 } from '../shared/engine.js';
 
 const ALARM_TICK = 'focus-mode-tick';
+const SESSION_TRACKING_KEY = 'activeTracking';
 
-let tracking = {
+let trackingCache = {
   domain: '',
   tabId: null,
   startedAt: 0
 };
+
+async function getTracking() {
+  try {
+    if (chrome.storage?.session) {
+      const data = await chrome.storage.session.get(SESSION_TRACKING_KEY);
+      if (data && data[SESSION_TRACKING_KEY]) {
+        trackingCache = data[SESSION_TRACKING_KEY];
+      }
+    }
+  } catch {
+    // fallback to in-memory cache
+  }
+  return trackingCache;
+}
+
+async function setTracking(next) {
+  trackingCache = next;
+  try {
+    if (chrome.storage?.session) {
+      await chrome.storage.session.set({ [SESSION_TRACKING_KEY]: next });
+    }
+  } catch {
+    // ignore
+  }
+}
 
 // One-time challenge issued by the service worker for Strict Mode friction unlock
 let pendingChallenge = null;
@@ -132,9 +158,10 @@ async function updateBadge(settings, runtime) {
 }
 
 async function flushUsage(nowMs = Date.now()) {
+  const tracking = await getTracking();
   if (!tracking.domain || !tracking.startedAt) return;
   const elapsedSec = Math.floor((nowMs - tracking.startedAt) / 1000);
-  tracking.startedAt = nowMs;
+  await setTracking({ ...tracking, startedAt: nowMs });
 
   if (elapsedSec <= 0 || elapsedSec > 3600) return;
 
@@ -200,14 +227,14 @@ async function recordDomainOpen(domain, nowMs = Date.now()) {
 
 async function switchTrackedTab(tab) {
   await flushUsage();
+  const prev = await getTracking();
   const newDomain = tab && tab.url ? extractDomainFromUrl(tab.url) : '';
-  const prevDomain = tracking.domain;
-  tracking = {
+  await setTracking({
     domain: newDomain,
     tabId: tab ? tab.id : null,
     startedAt: newDomain ? Date.now() : 0
-  };
-  if (newDomain && newDomain !== prevDomain) {
+  });
+  if (newDomain && newDomain !== prev.domain) {
     await recordDomainOpen(newDomain);
   }
 }
@@ -276,7 +303,12 @@ chrome.runtime.onStartup.addListener(async () => {
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === ALARM_TICK) {
-    await flushUsage();
+    const current = await getTracking();
+    if (!current.domain) {
+      await syncActiveTab();
+    } else {
+      await flushUsage();
+    }
     await cleanupExpiredTimers();
   }
 });
@@ -299,7 +331,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
 chrome.windows.onFocusChanged.addListener(async (windowId) => {
   if (windowId === chrome.windows.WINDOW_ID_NONE) {
     await flushUsage();
-    tracking = { domain: '', tabId: null, startedAt: 0 };
+    await setTracking({ domain: '', tabId: null, startedAt: 0 });
   } else {
     await syncActiveTab();
   }
@@ -310,7 +342,7 @@ chrome.idle.onStateChanged.addListener(async (newState) => {
     await syncActiveTab();
   } else {
     await flushUsage();
-    tracking = { domain: '', tabId: null, startedAt: 0 };
+    await setTracking({ domain: '', tabId: null, startedAt: 0 });
   }
 });
 
@@ -378,9 +410,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
     switch (type) {
       case 'GET_STATE': {
-        const focusState = getFocusState(settings, runtime, now);
-        const calmPicture = pickCalmPicture(settings.calmPictureMode, now, settings.customPictures);
-        sendResponse({ ok: true, settings, runtime, focusState, calmPicture });
+        await flushUsage();
+        const fresh = await loadState();
+        const focusState = getFocusState(fresh.settings, fresh.runtime, now);
+        const calmPicture = pickCalmPicture(fresh.settings.calmPictureMode, now, fresh.settings.customPictures);
+        sendResponse({ ok: true, settings: fresh.settings, runtime: fresh.runtime, focusState, calmPicture });
         return;
       }
 
