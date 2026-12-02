@@ -517,14 +517,63 @@ export function generateChallengeString(length = 36) {
 }
 
 /**
- * Hash a PIN/passphrase with SHA-256 (Web Crypto API).
+ * Legacy unsalted SHA-256 hash (kept only to verify PINs saved by older versions).
  */
-export async function hashPin(pin) {
+async function legacyHashPin(pin) {
   const data = new TextEncoder().encode(String(pin));
   const hashBuf = await crypto.subtle.digest('SHA-256', data);
   return Array.from(new Uint8Array(hashBuf))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
+}
+
+const toHex = (buf) =>
+  Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+
+const fromHex = (hex) => new Uint8Array((hex.match(/../g) || []).map((h) => parseInt(h, 16)));
+
+const PBKDF2_ITERATIONS = 210000;
+
+async function pbkdf2(pin, saltBytes, iterations) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(String(pin)),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  return crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' },
+    key,
+    256
+  );
+}
+
+/**
+ * Hash a PIN/passphrase with a random salt and PBKDF2-SHA256.
+ * Format: pbkdf2$<iterations>$<saltHex>$<hashHex>
+ */
+export async function hashPin(pin) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const bits = await pbkdf2(pin, salt, PBKDF2_ITERATIONS);
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${toHex(salt)}$${toHex(bits)}`;
+}
+
+/**
+ * Check a PIN against a stored hash (new PBKDF2 format or legacy SHA-256).
+ */
+export async function verifyPin(pin, stored) {
+  if (!stored) return false;
+  if (stored.startsWith('pbkdf2$')) {
+    const [, iter, saltHex, hashHex] = stored.split('$');
+    const bits = toHex(await pbkdf2(pin, fromHex(saltHex), Number(iter)));
+    let diff = bits.length ^ hashHex.length;
+    for (let k = 0; k < bits.length; k++) diff |= bits.charCodeAt(k) ^ (hashHex.charCodeAt(k) || 0);
+    return diff === 0;
+  }
+  return (await legacyHashPin(pin)) === stored;
 }
 
 /**
