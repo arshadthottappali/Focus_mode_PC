@@ -25,10 +25,11 @@ let pendingChallenge = null;
 
 /**
  * Only allow privileged extension messages from our own popup/options pages (never from web content scripts).
+ * Note: options_page runs in a browser tab so sender.tab IS defined for options.html;
+ * sender.url starting with our chrome-extension://<id>/ origin guarantees it is an extension page.
  */
 function isExtensionPageSender(sender) {
   if (!sender || sender.id !== chrome.runtime.id) return false;
-  if (sender.tab) return false;
   const extOrigin = chrome.runtime.getURL('');
   return typeof sender.url === 'string' && sender.url.startsWith(extOrigin);
 }

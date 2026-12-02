@@ -544,6 +544,8 @@ async function loadAndRender() {
   if (res.ok) {
     stateData = res;
     renderAll();
+  } else {
+    showToast(res.error || 'Could not load Focus Mode state. Try reloading the extension.', true);
   }
 }
 

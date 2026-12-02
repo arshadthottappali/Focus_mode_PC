@@ -164,8 +164,10 @@ test('Static security audit: manifest, CSP hygiene, no eval/inline handlers, sen
     }
   }
 
-  // Ensure service worker enforces sender checks and does not trust client bypassVerified
+  // Ensure service worker enforces sender checks, does not trust client bypassVerified,
+  // and does not reject options_page tabs via `if (sender.tab) return false`
   const sw = fs.readFileSync(path.join(ROOT, 'src/background/service-worker.js'), 'utf8');
   assert.equal(sw.includes('bypassVerified'), false, 'Service worker must not trust client bypassVerified flag');
   assert.equal(sw.includes('isExtensionPageSender'), true, 'Service worker must verify extension-page sender');
+  assert.equal(/if\s*\(\s*sender\.tab\s*\)\s*return\s+false/.test(sw), false, 'Must not block options_page tabs');
 });
