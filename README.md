@@ -88,6 +88,31 @@ Yes. Enable **Strict Mode** in the dashboard. Once a schedule or Detox is active
 
 ---
 
+## Make Focus Mode Unremovable (Optional Anti-Tamper Setup)
+
+Chrome does not allow any extension to block its own removal at `chrome://extensions`. If you want **true Lock Me Out / Cold Turkey-level tamper resistance** (so the **Remove** and **Disable** buttons are greyed out in Chrome), you can force-install Focus Mode via Chrome's official Managed Policy once it is live on the Chrome Web Store:
+
+> Replace `<EXTENSION_ID>` below with Focus Mode's 32-character Chrome Web Store ID (coming soon after store approval).
+
+* **Windows (PowerShell as Administrator):**
+  ```powershell
+  New-Item -Path "HKLM:\SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist" -Force | Out-Null
+  New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist" -Name "1" -Value "<EXTENSION_ID>;https://clients2.google.com/service/update2/crx" -PropertyType String -Force
+  ```
+* **Linux (`/etc/opt/chrome/policies/managed/focus-mode.json`):**
+  ```json
+  {
+    "ExtensionInstallForcelist": [
+      "<EXTENSION_ID>;https://clients2.google.com/service/update2/crx"
+    ]
+  }
+  ```
+* **macOS:** Add `ExtensionInstallForcelist` with `<EXTENSION_ID>;https://clients2.google.com/service/update2/crx` to `/Library/Managed Preferences/com.google.Chrome.plist` (or via a `.mobileconfig` profile).
+
+Restart Chrome after applying the policy — Focus Mode's Disable and Remove toggles will be locked. To undo it later, delete the policy entry and restart Chrome.
+
+---
+
 ## Development, Testing & Packaging
 
 Run the full functional and security test suite:
