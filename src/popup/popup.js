@@ -106,9 +106,11 @@ function render() {
   const { settings, runtime, focusState, calmPicture } = currentData;
 
   masterToggle.checked = Boolean(settings.masterEnabled);
+  const lockIcon = document.getElementById('toggleLockIcon');
+  if (lockIcon) lockIcon.classList.toggle('hidden', !focusState.isStrictLocked);
   modeBadge.textContent =
     settings.blockingMode === 'allowlist' ? 'Allowlist Mode' : 'Blocklist Mode';
-  strictChip.textContent = settings.strictMode.enabled ? 'Strict Mode ON' : 'Flexible';
+  strictChip.textContent = settings.strictMode.enabled ? '🔒 Strict ON' : 'Flexible';
 
   const heroImgUrl =
     typeof calmPicture?.dataUrl === 'string' && calmPicture.dataUrl.startsWith('data:image/')

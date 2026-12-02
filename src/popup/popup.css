@@ -63,6 +63,17 @@ body {
   color: var(--text-muted);
 }
 
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lock-badge {
+  font-size: 13px;
+  line-height: 1;
+}
+
 /* Toggle Switch */
 .switch {
   position: relative;

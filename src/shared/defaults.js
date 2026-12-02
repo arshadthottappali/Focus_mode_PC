@@ -99,10 +99,10 @@ export const DEFAULT_SETTINGS = {
     periodicBreakMin: 5
   },
 
-  // Strict mode / circumvention protection
+  // Strict mode / circumvention protection (enabled by default so it's hard to cheat)
   strictMode: {
-    enabled: false,
-    // 'none' (unbreakable until timer ends), 'challenge' (type random text + wait), 'pin' (SHA-256 PIN)
+    enabled: true,
+    // 'none' (unbreakable until timer ends), 'challenge' (type random text + wait), 'pin' (PBKDF2 PIN)
     unlockMethod: 'challenge',
     pinHash: '',
     challengeLength: 36,
