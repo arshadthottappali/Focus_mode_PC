@@ -16,10 +16,23 @@ A Manifest V3 Chrome extension inspired by **Lock Me Out** and **Digital Detox**
 
 ## How to Install in Chrome
 
-1. Open Chrome and navigate to `chrome://extensions`.
-2. Turn on **Developer mode** (top-right toggle).
-3. Click **Load unpacked** and select this repository folder (`Focus_mode_PC`).
-4. *(Recommended)* Pin **Focus Mode** to your toolbar, click **Details** on the extension card, and enable **Allow in Incognito** so Incognito tabs are also protected.
+### Option 1: Easy Way (No Coding Required)
+
+1. Click the green **Code** button near the top of this GitHub page, then click **Download ZIP**.
+2. Find the downloaded `.zip` file on your computer and **unzip / extract** it (right-click → **Extract All…** on Windows, or double-click on Mac).
+   - *Tip:* Move the unzipped folder somewhere safe (like `Documents/Focus_mode_PC`) so you don't accidentally delete it later.
+3. Open Google Chrome, type `chrome://extensions` into the address bar, and press **Enter**.
+4. Turn on **Developer mode** using the toggle in the top-right corner.
+5. Click **Load unpacked** (top-left) and select the unzipped folder (the one containing `manifest.json`).
+6. *(Recommended)* Click the puzzle-piece icon in Chrome's toolbar to **pin Focus Mode**, then click **Details** on the Focus Mode card in `chrome://extensions` and turn on **Allow in Incognito** so Incognito tabs are also protected.
+
+### Option 2: Using Git
+
+```bash
+git clone https://github.com/arshadthottappali/Focus_mode_PC.git
+```
+
+Then follow steps 3–6 above and select the cloned `Focus_mode_PC` folder.
 
 ## Running Tests
 
