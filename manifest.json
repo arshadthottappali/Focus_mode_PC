@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Focus Mode",
   "version": "1.0.0",
-  "description": "Hide distracting feeds and lock out websites on a schedule, usage budget, or timed detox — replaced with serene artwork and a live countdown.",
+  "description": "Hide YouTube Home, Shorts & Instagram feeds on a schedule or Detox timer — replaced with calm art, live countdown & Strict Mode.",
   "icons": {
     "16": "assets/icons/icon-16.png",
     "48": "assets/icons/icon-48.png",

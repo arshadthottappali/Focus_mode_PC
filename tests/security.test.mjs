@@ -134,6 +134,7 @@ test('mergeSettings bounds untrusted list sizes to prevent memory/CPU DoS', () =
 test('Static security audit: manifest, CSP hygiene, no eval/inline handlers, sender authorization', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
   assert.equal(manifest.manifest_version, 3);
+  assert.ok(manifest.description.length <= 132, `manifest.description must be <= 132 chars (got ${manifest.description.length})`);
 
   // Ensure no .js or .html files are exposed as web_accessible_resources
   for (const war of manifest.web_accessible_resources || []) {
