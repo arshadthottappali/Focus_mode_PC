@@ -277,7 +277,26 @@
         <div class="section-head">
           <div>
             <h2>Calm Pictures</h2>
-            <p>Choose how Focus Mode selects the artwork shown in place of distracting feeds.</p>
+            <p>Choose how Focus Mode selects the artwork shown in place of distracting feeds, or upload your own calm photos (stored 100% locally).</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Upload Your Own Picture</h3>
+          <p class="muted">Supports JPG, PNG, or WebP (automatically resized to stay fast &amp; lightweight; up to 6 custom photos).</p>
+          <div class="two-col-tight">
+            <div class="field-row">
+              <label for="customPicName">Title (optional)</label>
+              <input type="text" id="customPicName" class="input" maxlength="60" placeholder="e.g. Mountain Morning" />
+            </div>
+            <div class="field-row">
+              <label for="customPicQuote">Focus Quote (optional)</label>
+              <input type="text" id="customPicQuote" class="input" maxlength="140" placeholder="e.g. One quiet step at a time." />
+            </div>
+          </div>
+          <div class="inline-form">
+            <input type="file" id="uploadCalmInput" class="input" accept="image/jpeg,image/png,image/webp" />
+            <button class="btn btn-primary" id="uploadCalmBtn">Upload &amp; Use</button>
           </div>
         </div>
 

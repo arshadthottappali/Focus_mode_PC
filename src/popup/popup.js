@@ -110,7 +110,11 @@ function render() {
     settings.blockingMode === 'allowlist' ? 'Allowlist Mode' : 'Blocklist Mode';
   strictChip.textContent = settings.strictMode.enabled ? 'Strict Mode ON' : 'Flexible';
 
-  heroBg.style.backgroundImage = `url("${chrome.runtime.getURL(calmPicture.path)}")`;
+  const heroImgUrl =
+    typeof calmPicture?.dataUrl === 'string' && calmPicture.dataUrl.startsWith('data:image/')
+      ? calmPicture.dataUrl
+      : chrome.runtime.getURL(calmPicture.path);
+  heroBg.style.backgroundImage = `url("${heroImgUrl}")`;
   renderHeroTimer();
 
   // Hero action buttons

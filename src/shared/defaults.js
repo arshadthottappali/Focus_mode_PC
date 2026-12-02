@@ -110,7 +110,10 @@ export const DEFAULT_SETTINGS = {
   },
 
   // Calm picture preference: 'rotate-daily', 'rotate-visit', or a specific picture id
-  calmPictureMode: 'rotate-daily'
+  calmPictureMode: 'rotate-daily',
+
+  // User-uploaded calm pictures: [{ id, name, dataUrl, quote }]
+  customPictures: []
 };
 
 export const DEFAULT_RUNTIME = {

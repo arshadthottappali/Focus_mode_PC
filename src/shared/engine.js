@@ -518,19 +518,30 @@ export function validateStrictSettingsChange(oldSettings, newSettings, runtime, 
   return { allowed: true };
 }
 
+const SAFE_DATA_IMAGE_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+export function isValidCustomImageDataUrl(url) {
+  return typeof url === 'string' && url.length <= 600000 && SAFE_DATA_IMAGE_RE.test(url);
+}
+
 /**
- * Pick a calm picture based on user preference.
+ * Pick a calm picture based on user preference (supports both bundled & custom uploaded images).
  */
-export function pickCalmPicture(mode = 'rotate-daily', now = new Date()) {
-  const byId = CALM_PICTURES.find((p) => p.id === mode);
+export function pickCalmPicture(mode = 'rotate-daily', now = new Date(), customPictures = []) {
+  const validCustom = Array.isArray(customPictures)
+    ? customPictures.filter((p) => p && p.id && isValidCustomImageDataUrl(p.dataUrl))
+    : [];
+  const allPictures = [...CALM_PICTURES, ...validCustom];
+
+  const byId = allPictures.find((p) => p.id === mode);
   if (byId) return byId;
   if (mode === 'rotate-visit') {
     const rand = new Uint32Array(1);
     crypto.getRandomValues(rand);
-    return CALM_PICTURES[rand[0] % CALM_PICTURES.length];
+    return allPictures[rand[0] % allPictures.length];
   }
   const dayNumber = Math.floor(now.getTime() / 86400000);
-  return CALM_PICTURES[dayNumber % CALM_PICTURES.length];
+  return allPictures[dayNumber % allPictures.length];
 }
 
 export function formatCountdown(ms) {
@@ -661,6 +672,17 @@ export function mergeSettings(saved) {
   const usageRules = Array.isArray(saved.usageRules)
     ? saved.usageRules.slice(0, 100)
     : structuredClone(DEFAULT_SETTINGS.usageRules);
+  const customPictures = Array.isArray(saved.customPictures)
+    ? saved.customPictures
+        .filter((p) => p && typeof p.id === 'string' && isValidCustomImageDataUrl(p.dataUrl))
+        .slice(0, 6)
+        .map((p) => ({
+          id: p.id.slice(0, 64),
+          name: String(p.name || 'Custom Picture').trim().slice(0, 60),
+          quote: String(p.quote || 'Stay present.').trim().slice(0, 140),
+          dataUrl: p.dataUrl
+        }))
+    : [];
 
   return {
     ...DEFAULT_SETTINGS,
@@ -672,6 +694,7 @@ export function mergeSettings(saved) {
     blockedSites,
     allowedDomains,
     schedules,
-    usageRules
+    usageRules,
+    customPictures
   };
 }

@@ -66,14 +66,17 @@
     }
 
     const shadow = host.shadowRoot || host.attachShadow({ mode: 'open' });
-    const imgUrl = chrome.runtime.getURL(calmPicture.path);
+    const imgUrl =
+      typeof calmPicture?.dataUrl === 'string' && calmPicture.dataUrl.startsWith('data:image/')
+        ? calmPicture.dataUrl
+        : chrome.runtime.getURL(calmPicture.path);
     const endsAt = policy.endsAt;
     const endClock = formatEndClock(endsAt);
     const emergencyAllowed =
       Boolean(settings?.breaks?.emergencyEnabled) &&
       (policy.state?.emergencyRemaining ?? 0) > 0;
-    const emergencyDur = settings?.breaks?.emergencyDurationMin || 5;
-    const emergencyRem = policy.state?.emergencyRemaining ?? 0;
+    const emergencyDur = Number(settings?.breaks?.emergencyDurationMin) || 5;
+    const emergencyRem = Number(policy.state?.emergencyRemaining) || 0;
 
     // Position offset: keep YouTube search bar visible on YT Home, keep IG left nav visible on IG Feed
     let topOffset = '0px';
@@ -105,7 +108,6 @@
         .backdrop {
           position: absolute;
           inset: 0;
-          background-image: url("${imgUrl}");
           background-size: cover;
           background-position: center;
           filter: brightness(0.74) saturate(0.95);
@@ -219,14 +221,6 @@
         .btn-break:hover {
           background: rgba(244, 241, 234, 0.26);
         }
-        .btn-settings {
-          background: transparent;
-          color: rgba(220, 233, 226, 0.85);
-          border: 1px solid rgba(244, 241, 234, 0.16);
-        }
-        .btn-settings:hover {
-          background: rgba(244, 241, 234, 0.1);
-        }
         .art-caption {
           position: absolute;
           bottom: 16px;
@@ -237,7 +231,7 @@
           letter-spacing: 0.03em;
         }
       </style>
-      <div class="backdrop"></div>
+      <div class="backdrop" id="fm-backdrop"></div>
       <div class="scrim"></div>
       <div class="card">
         <div class="pill"><span class="dot"></span><span id="fm-reason"></span></div>
@@ -251,12 +245,14 @@
           ${emergencyAllowed ? `<button class="btn-break" id="fm-break-btn">Take ${emergencyDur}m Emergency Break (${emergencyRem} left)</button>` : ''}
         </div>
       </div>
-      <div class="art-caption">${calmPicture.name} · Focus Mode</div>
+      <div class="art-caption" id="fm-caption"></div>
     `;
 
+    shadow.getElementById('fm-backdrop').style.backgroundImage = `url("${imgUrl}")`;
     shadow.getElementById('fm-reason').textContent = policy.reason || 'Focus Mode';
-    shadow.getElementById('fm-quote').textContent = `“${calmPicture.quote}”`;
+    shadow.getElementById('fm-quote').textContent = `“${calmPicture.quote || 'Stay present.'}”`;
     shadow.getElementById('fm-until').textContent = endClock ? `Ends at ${endClock}` : '';
+    shadow.getElementById('fm-caption').textContent = `${calmPicture.name || 'Calm Picture'} · Focus Mode`;
 
     const countdownEl = shadow.getElementById('fm-countdown');
     const updateTimer = () => {

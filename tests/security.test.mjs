@@ -11,7 +11,9 @@ import {
   generateChallengeString,
   urlMatchesPattern,
   extractDomainFromUrl,
-  mergeSettings
+  mergeSettings,
+  pickCalmPicture,
+  isValidCustomImageDataUrl
 } from '../src/shared/engine.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -170,4 +172,28 @@ test('Static security audit: manifest, CSP hygiene, no eval/inline handlers, sen
   assert.equal(sw.includes('bypassVerified'), false, 'Service worker must not trust client bypassVerified flag');
   assert.equal(sw.includes('isExtensionPageSender'), true, 'Service worker must verify extension-page sender');
   assert.equal(/if\s*\(\s*sender\.tab\s*\)\s*return\s+false/.test(sw), false, 'Must not block options_page tabs');
+});
+
+test('Custom calm picture validation allows raster data URLs and rejects SVG/remote/XSS payloads', () => {
+  const validJpg = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/';
+  const badSvg = 'data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+PC9zdmc+';
+  const badHttp = 'https://evil.example.com/tracker.jpg';
+
+  assert.equal(isValidCustomImageDataUrl(validJpg), true);
+  assert.equal(isValidCustomImageDataUrl(badSvg), false);
+  assert.equal(isValidCustomImageDataUrl(badHttp), false);
+
+  const merged = mergeSettings({
+    customPictures: [
+      { id: 'c1', name: 'My Photo', quote: 'Breathe', dataUrl: validJpg },
+      { id: 'c2', name: 'Evil SVG', quote: 'x', dataUrl: badSvg },
+      { id: 'c3', name: 'Remote', quote: 'x', dataUrl: badHttp }
+    ]
+  });
+  assert.equal(merged.customPictures.length, 1);
+  assert.equal(merged.customPictures[0].id, 'c1');
+
+  const picked = pickCalmPicture('c1', new Date(), merged.customPictures);
+  assert.equal(picked.id, 'c1');
+  assert.equal(picked.dataUrl, validJpg);
 });

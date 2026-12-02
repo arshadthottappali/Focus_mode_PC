@@ -435,6 +435,51 @@ document.getElementById('periodicBreak').addEventListener('change', (e) => {
   saveSettings(next, 'Periodic break length updated');
 });
 
+function compressImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+    if (!allowedTypes.has(file.type)) {
+      reject(new Error('Please choose a JPG, PNG, or WebP image.'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read the selected image.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file.'));
+      img.onload = () => {
+        const maxW = 1600;
+        const maxH = 900;
+        let w = img.width;
+        let h = img.height;
+        const scale = Math.min(1, maxW / Math.max(1, w), maxH / Math.max(1, h));
+        w = Math.max(1, Math.round(w * scale));
+        h = Math.max(1, Math.round(h * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        let quality = 0.82;
+        let dataUrl = canvas.toDataURL('image/jpeg', quality);
+        while (dataUrl.length > 550000 && quality > 0.4) {
+          quality -= 0.1;
+          dataUrl = canvas.toDataURL('image/jpeg', quality);
+        }
+        if (dataUrl.length > 590000) {
+          reject(new Error('Image is still too large after compression. Try a smaller photo.'));
+          return;
+        }
+        resolve(dataUrl);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function renderArtwork() {
   const mode = stateData.settings.calmPictureMode || 'rotate-daily';
   document.querySelectorAll('input[name="calmMode"]').forEach((r) => {
@@ -443,16 +488,55 @@ function renderArtwork() {
 
   const grid = document.getElementById('artworkGrid');
   grid.innerHTML = '';
-  CALM_PICTURES.forEach((pic) => {
+
+  const allPics = [
+    ...CALM_PICTURES.map((p) => ({ ...p, isCustom: false })),
+    ...(stateData.settings.customPictures || []).map((p) => ({ ...p, isCustom: true }))
+  ];
+
+  allPics.forEach((pic) => {
     const card = document.createElement('div');
     card.className = `art-card ${mode === pic.id ? 'selected' : ''}`;
-    card.innerHTML = `
-      <img src="${chrome.runtime.getURL(pic.path)}" alt="${pic.name}" />
-      <div class="art-meta">
-        <strong>${pic.name}</strong>
-        <span>“${pic.quote}”</span>
-      </div>
-    `;
+
+    const img = document.createElement('img');
+    img.src = pic.isCustom ? pic.dataUrl : chrome.runtime.getURL(pic.path);
+    img.alt = pic.name;
+
+    const meta = document.createElement('div');
+    meta.className = 'art-meta';
+
+    const head = document.createElement('div');
+    head.className = 'art-card-head';
+
+    const title = document.createElement('strong');
+    title.textContent = pic.name;
+    head.appendChild(title);
+
+    if (pic.isCustom) {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'art-del-btn';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const next = structuredClone(stateData.settings);
+        next.customPictures = (next.customPictures || []).filter((c) => c.id !== pic.id);
+        if (next.calmPictureMode === pic.id) {
+          next.calmPictureMode = 'rotate-daily';
+        }
+        saveSettings(next, `Deleted "${pic.name}"`);
+      });
+      head.appendChild(delBtn);
+    }
+
+    const quote = document.createElement('span');
+    quote.textContent = `“${pic.quote}”`;
+
+    meta.appendChild(head);
+    meta.appendChild(quote);
+    card.appendChild(img);
+    card.appendChild(meta);
+
     card.addEventListener('click', () => {
       const next = structuredClone(stateData.settings);
       next.calmPictureMode = pic.id;
@@ -461,6 +545,44 @@ function renderArtwork() {
     grid.appendChild(card);
   });
 }
+
+document.getElementById('uploadCalmBtn').addEventListener('click', async () => {
+  if (!stateData) return;
+  const fileInput = document.getElementById('uploadCalmInput');
+  const file = fileInput.files && fileInput.files[0];
+  if (!file) {
+    showToast('Please choose an image file first.', true);
+    return;
+  }
+  const existing = stateData.settings.customPictures || [];
+  if (existing.length >= 6) {
+    showToast('You can store up to 6 custom pictures. Delete one first.', true);
+    return;
+  }
+  try {
+    const dataUrl = await compressImageFile(file);
+    const nameInput = document.getElementById('customPicName');
+    const quoteInput = document.getElementById('customPicQuote');
+    const defaultName = file.name.replace(/\.[^.]+$/, '').slice(0, 60) || 'My Calm Picture';
+    const newPic = {
+      id: `custom-${Date.now()}`,
+      name: nameInput.value.trim() || defaultName,
+      quote: quoteInput.value.trim() || 'Stay present.',
+      dataUrl
+    };
+    const next = structuredClone(stateData.settings);
+    next.customPictures = [...(next.customPictures || []), newPic];
+    next.calmPictureMode = newPic.id;
+    const saved = await saveSettings(next, `Uploaded "${newPic.name}"`);
+    if (saved) {
+      fileInput.value = '';
+      nameInput.value = '';
+      quoteInput.value = '';
+    }
+  } catch (err) {
+    showToast(err?.message || 'Failed to upload image.', true);
+  }
+});
 
 document.querySelectorAll('input[name="calmMode"]').forEach((r) => {
   r.addEventListener('change', () => {

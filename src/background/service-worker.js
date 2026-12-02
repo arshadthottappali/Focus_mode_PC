@@ -335,7 +335,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (type === 'EVALUATE_URL') {
       const targetUrl = sender?.tab?.url || msg.url || '';
       const policy = evaluateUrlPolicy(targetUrl, settings, runtime, now);
-      const calmPicture = pickCalmPicture(settings.calmPictureMode, now);
+      const calmPicture = pickCalmPicture(settings.calmPictureMode, now, settings.customPictures);
       // Only send minimal settings needed by content script (never expose pinHash)
       const safeSettings = {
         feeds: settings.feeds,
@@ -379,7 +379,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     switch (type) {
       case 'GET_STATE': {
         const focusState = getFocusState(settings, runtime, now);
-        const calmPicture = pickCalmPicture(settings.calmPictureMode, now);
+        const calmPicture = pickCalmPicture(settings.calmPictureMode, now, settings.customPictures);
         sendResponse({ ok: true, settings, runtime, focusState, calmPicture });
         return;
       }
