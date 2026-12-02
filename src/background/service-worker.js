@@ -13,6 +13,8 @@ import {
 } from '../shared/engine.js';
 
 const ALARM_TICK = 'focus-mode-tick';
+const ALARM_BREAK_END = 'focus-mode-break-end';
+const ALARM_DETOX_END = 'focus-mode-detox-end';
 const SESSION_TRACKING_KEY = 'activeTracking';
 
 let trackingCache = {
@@ -310,6 +312,8 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
       await flushUsage();
     }
     await cleanupExpiredTimers();
+  } else if (alarm.name === ALARM_BREAK_END || alarm.name === ALARM_DETOX_END) {
+    await cleanupExpiredTimers();
   }
 });
 
@@ -397,6 +401,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (!runtime.emergencyBreaksUsed) runtime.emergencyBreaksUsed = {};
       runtime.emergencyBreaksUsed[state.dateKey] = (runtime.emergencyBreaksUsed[state.dateKey] || 0) + 1;
       await saveRuntime(runtime);
+      await chrome.alarms.create(ALARM_BREAK_END, { when: runtime.activeBreak.endsAt });
       await updateBadge(settings, runtime);
       sendResponse({ ok: true, runtime, focusState: getFocusState(settings, runtime) });
       return;
@@ -463,6 +468,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         runtime.activeDetox = { startedAt, endsAt, label };
         runtime.activeBreak = null;
         await saveRuntime(runtime);
+        await chrome.alarms.create(ALARM_DETOX_END, { when: endsAt });
         await updateBadge(settings, runtime);
         sendResponse({ ok: true, runtime, focusState: getFocusState(settings, runtime) });
         return;

@@ -284,13 +284,27 @@
     }
   }
 
+  let breakEndTimeout = null;
+  let lastReevalAt = Date.now();
+
   function applyPolicy(policy, calmPicture, settings) {
     currentPolicy = policy;
     currentPicture = calmPicture;
     clearClasses();
 
+    if (breakEndTimeout) {
+      clearTimeout(breakEndTimeout);
+      breakEndTimeout = null;
+    }
+
     if (!policy || policy.action === 'none') {
       removeOverlay();
+      // If currently on an emergency or periodic break, snap back to the calm screen the exact second it ends
+      const breakEndsAt = policy?.state?.activeBreak?.endsAt;
+      if (breakEndsAt && breakEndsAt > Date.now()) {
+        const delay = Math.min(breakEndsAt - Date.now() + 150, 2147483647);
+        breakEndTimeout = setTimeout(evaluateAndApply, delay);
+      }
       return;
     }
 
@@ -324,6 +338,7 @@
 
   function evaluateAndApply() {
     if (!chrome?.runtime?.id) return;
+    lastReevalAt = Date.now();
     try {
       chrome.runtime.sendMessage({ type: 'EVALUATE_URL', url: location.href }, (res) => {
         if (chrome.runtime.lastError || !res?.ok) return;
@@ -342,23 +357,28 @@
   // React to SPA navigations (YouTube & Instagram)
   window.addEventListener('yt-navigate-finish', scheduleEvaluation, true);
   window.addEventListener('popstate', scheduleEvaluation, true);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) evaluateAndApply();
+  });
   window.addEventListener('resize', () => {
     if (currentPolicy?.target === 'instagram-feed') {
       scheduleEvaluation();
     }
   });
 
-  // Detect pushState / replaceState changes cleanly via URL watcher
+  // Detect pushState / replaceState changes, keep media paused when locked, and re-check schedules/breaks periodically
   setInterval(() => {
     if (location.href !== lastUrl) {
       lastUrl = location.href;
       evaluateAndApply();
     } else if (currentPolicy && (currentPolicy.action === 'block-full' || currentPolicy.action === 'hide-feed')) {
       pauseAllMedia();
+    } else if (!document.hidden && Date.now() - lastReevalAt >= 15000) {
+      evaluateAndApply();
     }
   }, 800);
 
-  // React immediately to storage changes (e.g. toggling switch in popup or starting Detox)
+  // React immediately to storage changes (e.g. toggling switch in popup, break ending, or starting Detox)
   chrome.storage.onChanged.addListener(() => {
     evaluateAndApply();
   });
