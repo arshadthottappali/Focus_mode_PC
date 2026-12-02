@@ -1,0 +1,346 @@
+import {
+  formatCountdown,
+  formatDuration,
+  generateChallengeString
+} from '../shared/engine.js';
+
+const masterToggle = document.getElementById('masterToggle');
+const modeBadge = document.getElementById('modeBadge');
+const heroBg = document.getElementById('heroBg');
+const statusDot = document.getElementById('statusDot');
+const statusLabel = document.getElementById('statusLabel');
+const countdownText = document.getElementById('countdownText');
+const countdownSub = document.getElementById('countdownSub');
+const heroActions = document.getElementById('heroActions');
+const strictChip = document.getElementById('strictChip');
+const usageList = document.getElementById('usageList');
+const todayTotal = document.getElementById('todayTotal');
+const toastMsg = document.getElementById('toastMsg');
+
+const strictPanel = document.getElementById('strictPanel');
+const strictDesc = document.getElementById('strictDesc');
+const strictPinBox = document.getElementById('strictPinBox');
+const strictPinInput = document.getElementById('strictPinInput');
+const strictPinSubmit = document.getElementById('strictPinSubmit');
+const strictChallengeBox = document.getElementById('strictChallengeBox');
+const challengeCodeEl = document.getElementById('challengeCode');
+const challengeInput = document.getElementById('challengeInput');
+const challengeSubmit = document.getElementById('challengeSubmit');
+
+let currentData = null;
+let ticker = null;
+let pendingStrictAction = null;
+let activeChallenge = '';
+let challengeCooldownTimer = null;
+let challengeSecondsLeft = 0;
+
+function showToast(text, isError = false) {
+  toastMsg.textContent = text;
+  toastMsg.classList.remove('hidden', 'error');
+  if (isError) toastMsg.classList.add('error');
+  setTimeout(() => toastMsg.classList.add('hidden'), 3200);
+}
+
+function send(msg) {
+  return new Promise((resolve) => {
+    chrome.runtime.sendMessage(msg, (res) => {
+      resolve(res || { ok: false, error: 'No response' });
+    });
+  });
+}
+
+function renderHeroTimer() {
+  if (!currentData) return;
+  const { focusState, settings } = currentData;
+  const now = Date.now();
+
+  if (focusState.activeBreak) {
+    const rem = focusState.activeBreak.endsAt - now;
+    if (rem <= 0) {
+      refresh();
+      return;
+    }
+    statusDot.className = 'status-dot break';
+    statusLabel.textContent =
+      focusState.activeBreak.type === 'periodic' ? 'Periodic Break' : 'Emergency Break';
+    countdownText.textContent = formatCountdown(rem);
+    countdownSub.textContent = 'Focus resumes automatically when break ends';
+    return;
+  }
+
+  if (focusState.isBlocking && focusState.endsAt) {
+    const rem = focusState.endsAt - now;
+    if (rem <= 0) {
+      refresh();
+      return;
+    }
+    statusDot.className = 'status-dot active';
+    statusLabel.textContent = focusState.primaryReason?.name || 'Focus Active';
+    countdownText.textContent = formatCountdown(rem);
+    const endStr = new Date(focusState.endsAt).toLocaleTimeString([], {
+      hour: 'numeric',
+      minute: '2-digit'
+    });
+    countdownSub.textContent = `Free at ${endStr}`;
+    return;
+  }
+
+  if (!settings.masterEnabled) {
+    statusDot.className = 'status-dot';
+    statusLabel.textContent = 'Paused';
+    countdownText.textContent = 'Off';
+    countdownSub.textContent = 'Flip the switch above to enable schedules';
+    return;
+  }
+
+  statusDot.className = 'status-dot';
+  statusLabel.textContent = 'Free Time';
+  countdownText.textContent = 'Relaxed';
+  countdownSub.textContent =
+    focusState.exceededUsageDomains.length > 0
+      ? `${focusState.exceededUsageDomains.length} site(s) hit daily usage limit`
+      : 'No active schedule right now · Start a Detox anytime';
+}
+
+function render() {
+  if (!currentData) return;
+  const { settings, runtime, focusState, calmPicture } = currentData;
+
+  masterToggle.checked = Boolean(settings.masterEnabled);
+  modeBadge.textContent =
+    settings.blockingMode === 'allowlist' ? 'Allowlist Mode' : 'Blocklist Mode';
+  strictChip.textContent = settings.strictMode.enabled ? 'Strict Mode ON' : 'Flexible';
+
+  heroBg.style.backgroundImage = `url("${chrome.runtime.getURL(calmPicture.path)}")`;
+  renderHeroTimer();
+
+  // Hero action buttons
+  heroActions.innerHTML = '';
+  if (focusState.activeBreak) {
+    const btn = document.createElement('button');
+    btn.className = 'hero-btn';
+    btn.textContent = 'Resume Focus Now';
+    btn.addEventListener('click', async () => {
+      await send({ type: 'END_BREAK_NOW' });
+      await refresh();
+    });
+    heroActions.appendChild(btn);
+  } else if (focusState.isBlocking) {
+    if (settings.breaks.emergencyEnabled && focusState.emergencyRemaining > 0) {
+      const btn = document.createElement('button');
+      btn.className = 'hero-btn';
+      btn.textContent = `${settings.breaks.emergencyDurationMin}m Break (${focusState.emergencyRemaining} left)`;
+      btn.addEventListener('click', async () => {
+        const res = await send({ type: 'START_EMERGENCY_BREAK' });
+        if (!res.ok) showToast(res.error, true);
+        await refresh();
+      });
+      heroActions.appendChild(btn);
+    }
+    if (runtime.activeDetox && runtime.activeDetox.endsAt > Date.now()) {
+      const btn = document.createElement('button');
+      btn.className = 'hero-btn';
+      btn.textContent = 'End Detox';
+      btn.addEventListener('click', () => handleEndDetox());
+      heroActions.appendChild(btn);
+    }
+  }
+
+  // Usage summary
+  const todayMap = (runtime.usageByDate && runtime.usageByDate[focusState.dateKey]) || {};
+  const entries = Object.entries(todayMap)
+    .map(([domain, stat]) => ({ domain, seconds: stat.seconds || 0, opens: stat.opens || 0 }))
+    .sort((a, b) => b.seconds - a.seconds);
+
+  const totalSec = entries.reduce((sum, e) => sum + e.seconds, 0);
+  todayTotal.textContent = formatDuration(totalSec);
+
+  if (entries.length === 0) {
+    usageList.innerHTML = '<div class="empty-note">No tracked browsing yet today.</div>';
+  } else {
+    usageList.innerHTML = '';
+    for (const item of entries.slice(0, 4)) {
+      const row = document.createElement('div');
+      row.className = 'usage-row';
+      row.innerHTML = `
+        <span class="usage-domain"></span>
+        <span class="usage-meta">${formatDuration(item.seconds)} · ${item.opens} opens</span>
+      `;
+      row.querySelector('.usage-domain').textContent = item.domain;
+      usageList.appendChild(row);
+    }
+  }
+}
+
+function closeStrictPanel() {
+  strictPanel.classList.add('hidden');
+  pendingStrictAction = null;
+  if (challengeCooldownTimer) {
+    clearInterval(challengeCooldownTimer);
+    challengeCooldownTimer = null;
+  }
+}
+
+function openStrictUnlock(actionFn, reasonText) {
+  const sm = currentData.settings.strictMode;
+  pendingStrictAction = actionFn;
+  strictPanel.classList.remove('hidden');
+  strictPinBox.classList.add('hidden');
+  strictChallengeBox.classList.add('hidden');
+
+  if (sm.unlockMethod === 'none') {
+    strictDesc.textContent = `${reasonText} Strict Mode is set to Unbreakable until the timer finishes.`;
+    return;
+  }
+
+  if (sm.unlockMethod === 'pin') {
+    strictDesc.textContent = `${reasonText} Enter your Strict Mode PIN to proceed.`;
+    strictPinInput.value = '';
+    strictPinBox.classList.remove('hidden');
+    strictPinInput.focus();
+    return;
+  }
+
+  // Challenge friction mode
+  strictDesc.textContent = `${reasonText} Complete the typing challenge and wait out the cooldown to unlock.`;
+  activeChallenge = generateChallengeString(sm.challengeLength || 36);
+  challengeCodeEl.textContent = activeChallenge;
+  challengeInput.value = '';
+  strictChallengeBox.classList.remove('hidden');
+
+  challengeSecondsLeft = sm.challengeCooldownSec || 20;
+  const updateBtn = () => {
+    const matched = challengeInput.value === activeChallenge;
+    if (challengeSecondsLeft > 0) {
+      challengeSubmit.disabled = true;
+      challengeSubmit.textContent = `Wait ${challengeSecondsLeft}s…`;
+    } else if (!matched) {
+      challengeSubmit.disabled = true;
+      challengeSubmit.textContent = 'Type exact code to unlock';
+    } else {
+      challengeSubmit.disabled = false;
+      challengeSubmit.textContent = 'Unlock Now';
+    }
+  };
+  updateBtn();
+
+  if (challengeCooldownTimer) clearInterval(challengeCooldownTimer);
+  challengeCooldownTimer = setInterval(() => {
+    challengeSecondsLeft = Math.max(0, challengeSecondsLeft - 1);
+    updateBtn();
+    if (challengeSecondsLeft === 0) {
+      clearInterval(challengeCooldownTimer);
+      challengeCooldownTimer = null;
+    }
+  }, 1000);
+
+  challengeInput.oninput = updateBtn;
+}
+
+async function handleEndDetox() {
+  const res = await send({ type: 'END_DETOX' });
+  if (res.ok) {
+    showToast('Detox ended.');
+    await refresh();
+    return;
+  }
+  if (res.strictLocked) {
+    openStrictUnlock(async () => {
+      await send({ type: 'END_DETOX', bypassVerified: true });
+      showToast('Detox unlocked.');
+      await refresh();
+    }, res.error);
+  } else {
+    showToast(res.error || 'Could not end detox.', true);
+  }
+}
+
+masterToggle.addEventListener('change', async () => {
+  const desired = masterToggle.checked;
+  const res = await send({ type: 'TOGGLE_MASTER', enabled: desired });
+  if (res.ok) {
+    await refresh();
+    return;
+  }
+  // Revert checkbox immediately
+  masterToggle.checked = !desired;
+  if (res.strictLocked) {
+    openStrictUnlock(async () => {
+      await send({ type: 'TOGGLE_MASTER', enabled: desired, bypassVerified: true });
+      showToast('Focus Mode turned off.');
+      await refresh();
+    }, res.error);
+  } else {
+    showToast(res.error || 'Action blocked.', true);
+  }
+});
+
+document.getElementById('closeStrictBtn').addEventListener('click', closeStrictPanel);
+
+strictPinSubmit.addEventListener('click', async () => {
+  const verify = await send({ type: 'VERIFY_PIN', pin: strictPinInput.value });
+  if (!verify.ok) {
+    showToast(verify.error || 'Incorrect PIN', true);
+    return;
+  }
+  const fn = pendingStrictAction;
+  closeStrictPanel();
+  if (fn) await fn();
+});
+
+challengeInput.addEventListener('paste', (e) => {
+  e.preventDefault();
+  showToast('Pasting is disabled for the challenge.', true);
+});
+
+challengeSubmit.addEventListener('click', async () => {
+  if (challengeInput.value !== activeChallenge || challengeSecondsLeft > 0) return;
+  const fn = pendingStrictAction;
+  closeStrictPanel();
+  if (fn) await fn();
+});
+
+document.querySelectorAll('.chip[data-min]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    const minutes = Number(btn.dataset.min);
+    const res = await send({ type: 'START_DETOX', minutes });
+    if (!res.ok) {
+      showToast(res.error, true);
+    } else {
+      showToast(`Detox started for ${minutes} minutes.`);
+    }
+    await refresh();
+  });
+});
+
+document.getElementById('startCustomDetox').addEventListener('click', async () => {
+  const input = document.getElementById('customMinutes');
+  const minutes = Number(input.value);
+  if (!minutes || minutes < 1) {
+    showToast('Enter a valid number of minutes.', true);
+    return;
+  }
+  const res = await send({ type: 'START_DETOX', minutes });
+  if (!res.ok) {
+    showToast(res.error, true);
+  } else {
+    input.value = '';
+    showToast(`Detox started for ${minutes} minutes.`);
+  }
+  await refresh();
+});
+
+document.getElementById('openOptionsBtn').addEventListener('click', () => {
+  chrome.runtime.openOptionsPage();
+});
+
+async function refresh() {
+  const res = await send({ type: 'GET_STATE' });
+  if (res.ok) {
+    currentData = res;
+    render();
+  }
+}
+
+refresh();
+ticker = setInterval(renderHeroTimer, 1000);

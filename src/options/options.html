@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus Mode — Dashboard &amp; Settings</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="../../assets/icons/icon-48.png" alt="Focus Mode" class="brand-icon" />
+        <div>
+          <div class="brand-title">Focus Mode</div>
+          <div class="brand-sub" id="sidebarStatus">Checking…</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="schedules">Schedules</button>
+        <button class="nav-btn" data-tab="sites">Feeds &amp; Sites</button>
+        <button class="nav-btn" data-tab="usage">Usage Limits</button>
+        <button class="nav-btn" data-tab="strict">Strict Mode &amp; Breaks</button>
+        <button class="nav-btn" data-tab="artwork">Calm Pictures</button>
+        <button class="nav-btn" data-tab="stats">Usage Stats</button>
+      </nav>
+
+      <div class="sidebar-note" id="strictBanner"></div>
+    </aside>
+
+    <main class="main">
+      <div class="toast hidden" id="toast"></div>
+
+      <!-- TAB 1: SCHEDULES -->
+      <section class="tab-panel active" id="tab-schedules">
+        <div class="section-head">
+          <div>
+            <h2>Focus Schedules</h2>
+            <p>Automatically hide feeds and block sites on recurring days and hours. Overnight windows (e.g. 22:00–07:00) are supported.</p>
+          </div>
+          <button class="btn btn-primary" id="addScheduleBtn">+ Add Schedule</button>
+        </div>
+
+        <div id="schedulesList" class="stack"></div>
+      </section>
+
+      <!-- TAB 2: FEEDS & SITES -->
+      <section class="tab-panel" id="tab-sites">
+        <div class="section-head">
+          <div>
+            <h2>Feeds &amp; Websites</h2>
+            <p>Surgically hide distracting feeds on YouTube and Instagram, or lock down entire websites.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Blocking Mode</h3>
+          <div class="radio-group">
+            <label class="radio-card">
+              <input type="radio" name="blockingMode" value="blocklist" />
+              <div>
+                <strong>Blocklist Mode</strong>
+                <span>Hide selected feeds and block only the websites you list below.</span>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="blockingMode" value="allowlist" />
+              <div>
+                <strong>Allowlist Mode (Strictest)</strong>
+                <span>Block the entire web except domains in your Allowed Domains list.</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>YouTube &amp; Instagram Surgical Hiding</h3>
+          <div class="toggle-grid">
+            <label class="toggle-row">
+              <div>
+                <strong>YouTube Home Feed</strong>
+                <span>Replaces the home grid with calm art while keeping search usable.</span>
+              </div>
+              <input type="checkbox" id="feed-youtubeHome" />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>YouTube Shorts</strong>
+                <span>Hides Shorts shelves, sidebar tab, and blocks /shorts/ pages.</span>
+              </div>
+              <input type="checkbox" id="feed-youtubeShorts" />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>Block All of YouTube</strong>
+                <span>Locks the entire youtube.com domain during active focus.</span>
+              </div>
+              <input type="checkbox" id="feed-youtubeFullSite" />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>Instagram Home Feed</strong>
+                <span>Hides the main feed while leaving DMs accessible.</span>
+              </div>
+              <input type="checkbox" id="feed-instagramFeed" />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>Instagram Reels</strong>
+                <span>Blocks /reels/ and /reel/ pages.</span>
+              </div>
+              <input type="checkbox" id="feed-instagramReels" />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>Instagram Explore</strong>
+                <span>Blocks the /explore/ discovery page.</span>
+              </div>
+              <input type="checkbox" id="feed-instagramExplore" />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>Block All of Instagram</strong>
+                <span>Locks the entire instagram.com domain during active focus.</span>
+              </div>
+              <input type="checkbox" id="feed-instagramFullSite" />
+            </label>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3>Blocked Websites</h3>
+            <p class="muted">Used in Blocklist Mode. Supports domains (<code>reddit.com</code>) or paths (<code>twitch.tv/directory</code>).</p>
+            <div class="inline-form">
+              <input type="text" id="newBlockedSite" class="input" placeholder="e.g. reddit.com" />
+              <button class="btn btn-primary" id="addBlockedSiteBtn">Add</button>
+            </div>
+            <div id="blockedSitesList" class="tag-list"></div>
+          </div>
+
+          <div class="card">
+            <h3>Allowed Websites</h3>
+            <p class="muted">Used in Allowlist Mode. Everything not listed here is blocked.</p>
+            <div class="inline-form">
+              <input type="text" id="newAllowedSite" class="input" placeholder="e.g. github.com" />
+              <button class="btn btn-primary" id="addAllowedSiteBtn">Add</button>
+            </div>
+            <div id="allowedSitesList" class="tag-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: USAGE LIMITS -->
+      <section class="tab-panel" id="tab-usage">
+        <div class="section-head">
+          <div>
+            <h2>Usage-Based Lockouts</h2>
+            <p>Automatically lock a website for the rest of the day once you exceed your daily time or visit budget (Lock Me Out style).</p>
+          </div>
+          <button class="btn btn-primary" id="addUsageRuleBtn">+ Add Rule</button>
+        </div>
+
+        <div id="usageRulesList" class="stack"></div>
+      </section>
+
+      <!-- TAB 4: STRICT MODE & BREAKS -->
+      <section class="tab-panel" id="tab-strict">
+        <div class="section-head">
+          <div>
+            <h2>Strict Mode &amp; Breaks</h2>
+            <p>Prevent impulsive disabling during active schedules or Detox sessions. Stricter edits remain allowed; lenient edits are blocked.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Circumvention Protection</h3>
+          <label class="toggle-row">
+            <div>
+              <strong>Enable Strict Mode</strong>
+              <span>Locks the toolbar Off switch and prevents relaxing active schedules, sites, or limits.</span>
+            </div>
+            <input type="checkbox" id="strictEnabled" />
+          </label>
+
+          <div class="field-row">
+            <label for="unlockMethod">Early-Exit Unlock Method</label>
+            <select id="unlockMethod" class="input">
+              <option value="challenge">Typing Challenge + Cooldown (Friction)</option>
+              <option value="pin">PIN / Passphrase Protection</option>
+              <option value="none">Unbreakable (No early exit until timer ends)</option>
+            </select>
+          </div>
+
+          <div id="challengeConfig" class="two-col-tight">
+            <div class="field-row">
+              <label for="challengeLength">Challenge Length (chars)</label>
+              <input type="number" id="challengeLength" class="input" min="12" max="80" />
+            </div>
+            <div class="field-row">
+              <label for="challengeCooldown">Cooldown Wait (seconds)</label>
+              <input type="number" id="challengeCooldown" class="input" min="5" max="120" />
+            </div>
+          </div>
+
+          <div id="pinConfig" class="field-row hidden">
+            <label for="newPinInput">Set / Update Strict Mode PIN</label>
+            <div class="inline-form">
+              <input type="password" id="newPinInput" class="input" placeholder="Enter new PIN (min 4 chars)" />
+              <button class="btn btn-secondary" id="savePinBtn">Set PIN</button>
+            </div>
+            <span class="muted" id="pinStatusText"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Built-in Breaks</h3>
+          <label class="toggle-row">
+            <div>
+              <strong>Allow Emergency Breaks</strong>
+              <span>Short capped passes directly from the calm screen or popup.</span>
+            </div>
+            <input type="checkbox" id="emergencyEnabled" />
+          </label>
+          <div class="two-col-tight">
+            <div class="field-row">
+              <label for="emergencyDuration">Break Duration (minutes)</label>
+              <input type="number" id="emergencyDuration" class="input" min="1" max="30" />
+            </div>
+            <div class="field-row">
+              <label for="emergencyMax">Max Breaks Per Day</label>
+              <input type="number" id="emergencyMax" class="input" min="0" max="10" />
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <label class="toggle-row">
+            <div>
+              <strong>Periodic Automatic Breaks</strong>
+              <span>Automatically pause focus on a repeating cycle (e.g. 5 min break every 55 min).</span>
+            </div>
+            <input type="checkbox" id="periodicEnabled" />
+          </label>
+          <div class="two-col-tight">
+            <div class="field-row">
+              <label for="periodicWork">Focus Interval (minutes)</label>
+              <input type="number" id="periodicWork" class="input" min="10" max="180" />
+            </div>
+            <div class="field-row">
+              <label for="periodicBreak">Break Length (minutes)</label>
+              <input type="number" id="periodicBreak" class="input" min="1" max="30" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card info-card">
+          <h3>Tip: Hardening Chrome</h3>
+          <p class="muted">
+            To prevent bypassing Focus Mode in Incognito windows, open <code>chrome://extensions</code>, click <strong>Details</strong> on Focus Mode, and enable <strong>Allow in Incognito</strong>.
+          </p>
+        </div>
+      </section>
+
+      <!-- TAB 5: CALM PICTURES -->
+      <section class="tab-panel" id="tab-artwork">
+        <div class="section-head">
+          <div>
+            <h2>Calm Pictures</h2>
+            <p>Choose how Focus Mode selects the artwork shown in place of distracting feeds.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="inline-radios">
+            <label><input type="radio" name="calmMode" value="rotate-daily" /> Rotate daily</label>
+            <label><input type="radio" name="calmMode" value="rotate-visit" /> Randomize every visit</label>
+          </div>
+          <div id="artworkGrid" class="artwork-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: USAGE STATS -->
+      <section class="tab-panel" id="tab-stats">
+        <div class="section-head">
+          <div>
+            <h2>Usage Statistics</h2>
+            <p>Local, private browsing metrics stored only on your computer.</p>
+          </div>
+        </div>
+
+        <div class="stats-kpis">
+          <div class="kpi">
+            <span class="kpi-label">Today's Tracked Time</span>
+            <strong class="kpi-val" id="kpiTodayTime">0m</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Today's Site Opens</span>
+            <strong class="kpi-val" id="kpiTodayOpens">0</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Completed Detoxes</span>
+            <strong class="kpi-val" id="kpiDetoxCount">0</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Last 7 Days</h3>
+          <div id="weekChart" class="bar-chart"></div>
+        </div>
+
+        <div class="card">
+          <h3>Today's Breakdown by Domain</h3>
+          <div id="domainTable" class="domain-table"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

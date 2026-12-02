@@ -1,0 +1,546 @@
+import { CALM_PICTURES } from '../shared/defaults.js';
+import {
+  normalizeDomain,
+  formatDuration,
+  getDateKey,
+  hashPin
+} from '../shared/engine.js';
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const FEED_KEYS = [
+  'youtubeHome',
+  'youtubeShorts',
+  'youtubeFullSite',
+  'instagramFeed',
+  'instagramReels',
+  'instagramExplore',
+  'instagramFullSite'
+];
+
+let stateData = null;
+
+function send(msg) {
+  return new Promise((resolve) => {
+    chrome.runtime.sendMessage(msg, (res) => resolve(res || { ok: false, error: 'No response' }));
+  });
+}
+
+let toastTimer = null;
+function showToast(text, isError = false) {
+  const el = document.getElementById('toast');
+  el.textContent = text;
+  el.classList.remove('hidden', 'error');
+  if (isError) el.classList.add('error');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+}
+
+async function saveSettings(nextSettings, successMsg = 'Saved') {
+  const res = await send({ type: 'SAVE_SETTINGS', settings: nextSettings });
+  if (!res.ok) {
+    showToast(res.error || 'Could not save changes.', true);
+    await loadAndRender();
+    return false;
+  }
+  stateData.settings = res.settings;
+  stateData.focusState = res.focusState;
+  showToast(successMsg);
+  renderAll();
+  return true;
+}
+
+// Tab switching
+document.querySelectorAll('.nav-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+  });
+});
+
+function renderSidebar() {
+  const { focusState, settings } = stateData;
+  const sub = document.getElementById('sidebarStatus');
+  if (focusState.isBlocking) {
+    sub.textContent = `Active · ${focusState.primaryReason?.name || 'Focus'}`;
+  } else if (!settings.masterEnabled) {
+    sub.textContent = 'Paused (Off)';
+  } else {
+    sub.textContent = 'Ready · Free Time';
+  }
+
+  const banner = document.getElementById('strictBanner');
+  if (focusState.isStrictLocked) {
+    banner.textContent =
+      'Strict Mode is locked right now. You can add stricter rules, but lenient changes are blocked until the lockout ends.';
+  } else if (settings.strictMode.enabled) {
+    banner.textContent =
+      'Strict Mode is armed and will lock lenient edits as soon as a schedule or Detox begins.';
+  } else {
+    banner.textContent =
+      'Strict Mode is off. Enable it under "Strict Mode & Breaks" for tamper resistance.';
+  }
+}
+
+function renderSchedules() {
+  const container = document.getElementById('schedulesList');
+  const schedules = stateData.settings.schedules || [];
+  container.innerHTML = '';
+
+  if (schedules.length === 0) {
+    container.innerHTML = '<div class="card"><p class="muted">No schedules yet. Click "+ Add Schedule" to create one.</p></div>';
+    return;
+  }
+
+  schedules.forEach((sched) => {
+    const card = document.createElement('div');
+    card.className = 'rule-card';
+
+    card.innerHTML = `
+      <div class="rule-top">
+        <div class="rule-top-left">
+          <input type="checkbox" class="sched-enable" ${sched.enabled ? 'checked' : ''} />
+          <input type="text" class="input sched-name" value="" placeholder="Schedule Name" />
+        </div>
+        <button class="btn btn-danger sched-del">Delete</button>
+      </div>
+      <div class="day-pills"></div>
+      <div class="time-row">
+        <span class="muted">From</span>
+        <input type="time" class="input sched-start" value="${sched.startTime || '09:00'}" />
+        <span class="muted">to</span>
+        <input type="time" class="input sched-end" value="${sched.endTime || '17:00'}" />
+      </div>
+    `;
+
+    card.querySelector('.sched-name').value = sched.name || '';
+    const pillsEl = card.querySelector('.day-pills');
+
+    DAY_NAMES.forEach((label, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `day-pill ${(sched.days || []).includes(idx) ? 'on' : ''}`;
+      btn.textContent = label;
+      btn.addEventListener('click', () => {
+        const next = structuredClone(stateData.settings);
+        const target = next.schedules.find((s) => s.id === sched.id);
+        if (!target) return;
+        if (target.days.includes(idx)) {
+          target.days = target.days.filter((d) => d !== idx);
+        } else {
+          target.days = [...target.days, idx].sort();
+        }
+        saveSettings(next, 'Schedule updated');
+      });
+      pillsEl.appendChild(btn);
+    });
+
+    card.querySelector('.sched-enable').addEventListener('change', (e) => {
+      const next = structuredClone(stateData.settings);
+      const target = next.schedules.find((s) => s.id === sched.id);
+      if (target) target.enabled = e.target.checked;
+      saveSettings(next, 'Schedule updated');
+    });
+
+    card.querySelector('.sched-name').addEventListener('change', (e) => {
+      const next = structuredClone(stateData.settings);
+      const target = next.schedules.find((s) => s.id === sched.id);
+      if (target) target.name = e.target.value.trim() || 'Focus Schedule';
+      saveSettings(next, 'Schedule renamed');
+    });
+
+    card.querySelector('.sched-start').addEventListener('change', (e) => {
+      const next = structuredClone(stateData.settings);
+      const target = next.schedules.find((s) => s.id === sched.id);
+      if (target) target.startTime = e.target.value;
+      saveSettings(next, 'Schedule time updated');
+    });
+
+    card.querySelector('.sched-end').addEventListener('change', (e) => {
+      const next = structuredClone(stateData.settings);
+      const target = next.schedules.find((s) => s.id === sched.id);
+      if (target) target.endTime = e.target.value;
+      saveSettings(next, 'Schedule time updated');
+    });
+
+    card.querySelector('.sched-del').addEventListener('click', () => {
+      const next = structuredClone(stateData.settings);
+      next.schedules = next.schedules.filter((s) => s.id !== sched.id);
+      saveSettings(next, 'Schedule removed');
+    });
+
+    container.appendChild(card);
+  });
+}
+
+document.getElementById('addScheduleBtn').addEventListener('click', () => {
+  const next = structuredClone(stateData.settings);
+  next.schedules.push({
+    id: `sched-${Date.now()}`,
+    name: 'Evening Wind-Down',
+    enabled: true,
+    days: [0, 1, 2, 3, 4, 5, 6],
+    startTime: '22:00',
+    endTime: '07:00'
+  });
+  saveSettings(next, 'Schedule added');
+});
+
+function renderSitesAndFeeds() {
+  const s = stateData.settings;
+  document.querySelectorAll('input[name="blockingMode"]').forEach((r) => {
+    r.checked = r.value === s.blockingMode;
+  });
+
+  FEED_KEYS.forEach((key) => {
+    const el = document.getElementById(`feed-${key}`);
+    if (el) el.checked = Boolean(s.feeds[key]);
+  });
+
+  renderTagList('blockedSitesList', s.blockedSites, (site) => {
+    const next = structuredClone(stateData.settings);
+    next.blockedSites = next.blockedSites.filter((x) => x !== site);
+    saveSettings(next, `Removed ${site}`);
+  });
+
+  renderTagList('allowedSitesList', s.allowedDomains, (site) => {
+    const next = structuredClone(stateData.settings);
+    next.allowedDomains = next.allowedDomains.filter((x) => x !== site);
+    saveSettings(next, `Removed ${site}`);
+  });
+}
+
+function renderTagList(elementId, list, onRemove) {
+  const container = document.getElementById(elementId);
+  container.innerHTML = '';
+  if (!list || list.length === 0) {
+    container.innerHTML = '<span class="muted">None added yet.</span>';
+    return;
+  }
+  list.forEach((site) => {
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.innerHTML = `<span></span><button type="button" title="Remove">×</button>`;
+    tag.querySelector('span').textContent = site;
+    tag.querySelector('button').addEventListener('click', () => onRemove(site));
+    container.appendChild(tag);
+  });
+}
+
+document.querySelectorAll('input[name="blockingMode"]').forEach((r) => {
+  r.addEventListener('change', () => {
+    const next = structuredClone(stateData.settings);
+    next.blockingMode = r.value;
+    saveSettings(next, `Switched to ${r.value} mode`);
+  });
+});
+
+FEED_KEYS.forEach((key) => {
+  const el = document.getElementById(`feed-${key}`);
+  if (!el) return;
+  el.addEventListener('change', () => {
+    const next = structuredClone(stateData.settings);
+    next.feeds[key] = el.checked;
+    saveSettings(next, 'Feed rule updated');
+  });
+});
+
+document.getElementById('addBlockedSiteBtn').addEventListener('click', () => {
+  const input = document.getElementById('newBlockedSite');
+  const norm = normalizeDomain(input.value);
+  if (!norm) return;
+  const next = structuredClone(stateData.settings);
+  if (!next.blockedSites.includes(norm)) {
+    next.blockedSites.push(norm);
+    input.value = '';
+    saveSettings(next, `Added ${norm}`);
+  }
+});
+
+document.getElementById('addAllowedSiteBtn').addEventListener('click', () => {
+  const input = document.getElementById('newAllowedSite');
+  const norm = normalizeDomain(input.value);
+  if (!norm) return;
+  const next = structuredClone(stateData.settings);
+  if (!next.allowedDomains.includes(norm)) {
+    next.allowedDomains.push(norm);
+    input.value = '';
+    saveSettings(next, `Allowed ${norm}`);
+  }
+});
+
+function renderUsageRules() {
+  const container = document.getElementById('usageRulesList');
+  const rules = stateData.settings.usageRules || [];
+  container.innerHTML = '';
+
+  if (rules.length === 0) {
+    container.innerHTML = '<div class="card"><p class="muted">No usage limits configured yet.</p></div>';
+    return;
+  }
+
+  rules.forEach((rule) => {
+    const card = document.createElement('div');
+    card.className = 'rule-card';
+    card.innerHTML = `
+      <div class="rule-top">
+        <div class="rule-top-left">
+          <input type="checkbox" class="ur-enable" ${rule.enabled ? 'checked' : ''} />
+          <input type="text" class="input ur-domain" value="" placeholder="Domain (e.g. youtube.com)" />
+        </div>
+        <button class="btn btn-danger ur-del">Delete</button>
+      </div>
+      <div class="two-col-tight">
+        <div class="field-row">
+          <label>Max Minutes / Day (0 = off)</label>
+          <input type="number" class="input ur-mins" min="0" max="1440" value="${rule.maxMinutesPerDay || 0}" />
+        </div>
+        <div class="field-row">
+          <label>Max Opens / Day (0 = off)</label>
+          <input type="number" class="input ur-opens" min="0" max="500" value="${rule.maxOpensPerDay || 0}" />
+        </div>
+      </div>
+    `;
+
+    card.querySelector('.ur-domain').value = rule.domain || '';
+
+    const updateRule = (patch) => {
+      const next = structuredClone(stateData.settings);
+      const target = next.usageRules.find((r) => r.id === rule.id);
+      if (target) Object.assign(target, patch);
+      saveSettings(next, 'Usage limit updated');
+    };
+
+    card.querySelector('.ur-enable').addEventListener('change', (e) => updateRule({ enabled: e.target.checked }));
+    card.querySelector('.ur-domain').addEventListener('change', (e) => updateRule({ domain: normalizeDomain(e.target.value) }));
+    card.querySelector('.ur-mins').addEventListener('change', (e) => updateRule({ maxMinutesPerDay: Math.max(0, Number(e.target.value) || 0) }));
+    card.querySelector('.ur-opens').addEventListener('change', (e) => updateRule({ maxOpensPerDay: Math.max(0, Number(e.target.value) || 0) }));
+    card.querySelector('.ur-del').addEventListener('click', () => {
+      const next = structuredClone(stateData.settings);
+      next.usageRules = next.usageRules.filter((r) => r.id !== rule.id);
+      saveSettings(next, 'Usage limit removed');
+    });
+
+    container.appendChild(card);
+  });
+}
+
+document.getElementById('addUsageRuleBtn').addEventListener('click', () => {
+  const next = structuredClone(stateData.settings);
+  next.usageRules.push({
+    id: `usage-${Date.now()}`,
+    domain: 'reddit.com',
+    enabled: true,
+    maxMinutesPerDay: 20,
+    maxOpensPerDay: 0,
+    warnAtPercent: 80
+  });
+  saveSettings(next, 'Usage rule added');
+});
+
+function renderStrictAndBreaks() {
+  const sm = stateData.settings.strictMode;
+  const br = stateData.settings.breaks;
+
+  document.getElementById('strictEnabled').checked = Boolean(sm.enabled);
+  document.getElementById('unlockMethod').value = sm.unlockMethod || 'challenge';
+  document.getElementById('challengeLength').value = sm.challengeLength || 36;
+  document.getElementById('challengeCooldown').value = sm.challengeCooldownSec || 20;
+
+  document.getElementById('challengeConfig').classList.toggle('hidden', sm.unlockMethod !== 'challenge');
+  document.getElementById('pinConfig').classList.toggle('hidden', sm.unlockMethod !== 'pin');
+  document.getElementById('pinStatusText').textContent = sm.pinHash
+    ? 'PIN is currently set.'
+    : 'No PIN set yet — set one before relying on PIN protection.';
+
+  document.getElementById('emergencyEnabled').checked = Boolean(br.emergencyEnabled);
+  document.getElementById('emergencyDuration').value = br.emergencyDurationMin || 5;
+  document.getElementById('emergencyMax').value = br.emergencyMaxPerDay ?? 2;
+  document.getElementById('periodicEnabled').checked = Boolean(br.periodicEnabled);
+  document.getElementById('periodicWork').value = br.periodicWorkMin || 55;
+  document.getElementById('periodicBreak').value = br.periodicBreakMin || 5;
+}
+
+document.getElementById('strictEnabled').addEventListener('change', (e) => {
+  const next = structuredClone(stateData.settings);
+  next.strictMode.enabled = e.target.checked;
+  saveSettings(next, e.target.checked ? 'Strict Mode enabled' : 'Strict Mode disabled');
+});
+
+document.getElementById('unlockMethod').addEventListener('change', (e) => {
+  const next = structuredClone(stateData.settings);
+  next.strictMode.unlockMethod = e.target.value;
+  saveSettings(next, 'Unlock method updated');
+});
+
+document.getElementById('challengeLength').addEventListener('change', (e) => {
+  const next = structuredClone(stateData.settings);
+  next.strictMode.challengeLength = Math.max(12, Math.min(80, Number(e.target.value) || 36));
+  saveSettings(next, 'Challenge updated');
+});
+
+document.getElementById('challengeCooldown').addEventListener('change', (e) => {
+  const next = structuredClone(stateData.settings);
+  next.strictMode.challengeCooldownSec = Math.max(5, Math.min(120, Number(e.target.value) || 20));
+  saveSettings(next, 'Cooldown updated');
+});
+
+document.getElementById('savePinBtn').addEventListener('click', async () => {
+  const pinInput = document.getElementById('newPinInput');
+  const pin = pinInput.value.trim();
+  if (pin.length < 4) {
+    showToast('PIN must be at least 4 characters.', true);
+    return;
+  }
+  const next = structuredClone(stateData.settings);
+  next.strictMode.pinHash = await hashPin(pin);
+  pinInput.value = '';
+  saveSettings(next, 'Strict Mode PIN saved');
+});
+
+['emergencyEnabled', 'periodicEnabled'].forEach((id) => {
+  document.getElementById(id).addEventListener('change', (e) => {
+    const next = structuredClone(stateData.settings);
+    next.breaks[id] = e.target.checked;
+    saveSettings(next, 'Break settings updated');
+  });
+});
+
+document.getElementById('emergencyDuration').addEventListener('change', (e) => {
+  const next = structuredClone(stateData.settings);
+  next.breaks.emergencyDurationMin = Math.max(1, Math.min(30, Number(e.target.value) || 5));
+  saveSettings(next, 'Emergency break updated');
+});
+
+document.getElementById('emergencyMax').addEventListener('change', (e) => {
+  const next = structuredClone(stateData.settings);
+  next.breaks.emergencyMaxPerDay = Math.max(0, Math.min(10, Number(e.target.value) || 0));
+  saveSettings(next, 'Emergency break limit updated');
+});
+
+document.getElementById('periodicWork').addEventListener('change', (e) => {
+  const next = structuredClone(stateData.settings);
+  next.breaks.periodicWorkMin = Math.max(10, Math.min(180, Number(e.target.value) || 55));
+  saveSettings(next, 'Periodic focus interval updated');
+});
+
+document.getElementById('periodicBreak').addEventListener('change', (e) => {
+  const next = structuredClone(stateData.settings);
+  next.breaks.periodicBreakMin = Math.max(1, Math.min(30, Number(e.target.value) || 5));
+  saveSettings(next, 'Periodic break length updated');
+});
+
+function renderArtwork() {
+  const mode = stateData.settings.calmPictureMode || 'rotate-daily';
+  document.querySelectorAll('input[name="calmMode"]').forEach((r) => {
+    r.checked = r.value === mode;
+  });
+
+  const grid = document.getElementById('artworkGrid');
+  grid.innerHTML = '';
+  CALM_PICTURES.forEach((pic) => {
+    const card = document.createElement('div');
+    card.className = `art-card ${mode === pic.id ? 'selected' : ''}`;
+    card.innerHTML = `
+      <img src="${chrome.runtime.getURL(pic.path)}" alt="${pic.name}" />
+      <div class="art-meta">
+        <strong>${pic.name}</strong>
+        <span>“${pic.quote}”</span>
+      </div>
+    `;
+    card.addEventListener('click', () => {
+      const next = structuredClone(stateData.settings);
+      next.calmPictureMode = pic.id;
+      saveSettings(next, `Pinned "${pic.name}"`);
+    });
+    grid.appendChild(card);
+  });
+}
+
+document.querySelectorAll('input[name="calmMode"]').forEach((r) => {
+  r.addEventListener('change', () => {
+    const next = structuredClone(stateData.settings);
+    next.calmPictureMode = r.value;
+    saveSettings(next, 'Artwork rotation updated');
+  });
+});
+
+function renderStats() {
+  const { runtime, focusState } = stateData;
+  const usageByDate = runtime.usageByDate || {};
+  const todayMap = usageByDate[focusState.dateKey] || {};
+  const todayEntries = Object.entries(todayMap)
+    .map(([domain, stat]) => ({ domain, seconds: stat.seconds || 0, opens: stat.opens || 0 }))
+    .sort((a, b) => b.seconds - a.seconds);
+
+  const totalSec = todayEntries.reduce((s, e) => s + e.seconds, 0);
+  const totalOpens = todayEntries.reduce((s, e) => s + e.opens, 0);
+
+  document.getElementById('kpiTodayTime').textContent = formatDuration(totalSec);
+  document.getElementById('kpiTodayOpens').textContent = String(totalOpens);
+  document.getElementById('kpiDetoxCount').textContent = String(runtime.completedDetoxCount || 0);
+
+  // 7-day bar chart
+  const chart = document.getElementById('weekChart');
+  chart.innerHTML = '';
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = getDateKey(d);
+    const map = usageByDate[key] || {};
+    const sec = Object.values(map).reduce((sum, x) => sum + (x.seconds || 0), 0);
+    days.push({ label: DAY_NAMES[d.getDay()], sec });
+  }
+  const maxSec = Math.max(60, ...days.map((d) => d.sec));
+  days.forEach((d) => {
+    const pct = Math.max(4, Math.round((d.sec / maxSec) * 100));
+    const col = document.createElement('div');
+    col.className = 'bar-col';
+    col.innerHTML = `
+      <span class="bar-val">${formatDuration(d.sec)}</span>
+      <div class="bar-fill" style="height: ${pct}%"></div>
+      <span class="bar-day">${d.label}</span>
+    `;
+    chart.appendChild(col);
+  });
+
+  // Domain table
+  const table = document.getElementById('domainTable');
+  table.innerHTML = '';
+  if (todayEntries.length === 0) {
+    table.innerHTML = '<p class="muted">No browsing recorded yet today.</p>';
+    return;
+  }
+  todayEntries.forEach((item) => {
+    const row = document.createElement('div');
+    row.className = 'domain-row';
+    row.innerHTML = `
+      <strong class="dom-name"></strong>
+      <span class="muted">${formatDuration(item.seconds)} · ${item.opens} opens</span>
+    `;
+    row.querySelector('.dom-name').textContent = item.domain;
+    table.appendChild(row);
+  });
+}
+
+function renderAll() {
+  renderSidebar();
+  renderSchedules();
+  renderSitesAndFeeds();
+  renderUsageRules();
+  renderStrictAndBreaks();
+  renderArtwork();
+  renderStats();
+}
+
+async function loadAndRender() {
+  const res = await send({ type: 'GET_STATE' });
+  if (res.ok) {
+    stateData = res;
+    renderAll();
+  }
+}
+
+loadAndRender();

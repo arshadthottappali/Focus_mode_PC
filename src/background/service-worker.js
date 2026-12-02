@@ -1,0 +1,393 @@
+import { DEFAULT_SETTINGS, DEFAULT_RUNTIME } from '../shared/defaults.js';
+import {
+  extractDomainFromUrl,
+  normalizeDomain,
+  getDateKey,
+  getFocusState,
+  evaluateUrlPolicy,
+  validateStrictSettingsChange,
+  pickCalmPicture,
+  hashPin,
+  mergeSettings
+} from '../shared/engine.js';
+
+const ALARM_TICK = 'focus-mode-tick';
+
+// In-memory active tab tracker (persisted on tab/window change and alarm ticks)
+let tracking = {
+  domain: '',
+  tabId: null,
+  startedAt: 0
+};
+
+async function loadState() {
+  const data = await chrome.storage.local.get(['settings', 'runtime']);
+  const settings = mergeSettings(data.settings);
+  const runtime = { ...structuredClone(DEFAULT_RUNTIME), ...(data.runtime || {}) };
+  return { settings, runtime };
+}
+
+async function saveRuntime(runtime) {
+  // Keep only last 14 days of usage stats
+  const keys = Object.keys(runtime.usageByDate || {}).sort();
+  if (keys.length > 14) {
+    for (const k of keys.slice(0, keys.length - 14)) {
+      delete runtime.usageByDate[k];
+    }
+  }
+  await chrome.storage.local.set({ runtime });
+}
+
+async function updateBadge(settings, runtime) {
+  const state = getFocusState(settings, runtime);
+  let text = '';
+  let color = '#64748b';
+
+  if (state.activeBreak) {
+    text = 'BRK';
+    color = '#b58938';
+  } else if (state.isBlocking) {
+    text = state.primaryReason?.source === 'detox' ? 'DTX' : 'ON';
+    color = '#2f6853';
+  } else if (!settings.masterEnabled) {
+    text = 'OFF';
+    color = '#8a9490';
+  } else if (state.exceededUsageDomains.length > 0) {
+    text = 'LIM';
+    color = '#a3483e';
+  } else {
+    text = '';
+    color = '#4a6b5d';
+  }
+
+  await chrome.action.setBadgeText({ text });
+  await chrome.action.setBadgeBackgroundColor({ color });
+}
+
+async function flushUsage(nowMs = Date.now()) {
+  if (!tracking.domain || !tracking.startedAt) return;
+  const elapsedSec = Math.floor((nowMs - tracking.startedAt) / 1000);
+  tracking.startedAt = nowMs;
+
+  if (elapsedSec <= 0 || elapsedSec > 3600) return;
+
+  const { settings, runtime } = await loadState();
+  const state = getFocusState(settings, runtime, new Date(nowMs));
+
+  // Don't count time if the domain is currently fully blocked
+  const policy = evaluateUrlPolicy(`https://${tracking.domain}/`, settings, runtime, new Date(nowMs));
+  if (policy.action === 'block-full') return;
+
+  const dateKey = getDateKey(new Date(nowMs));
+  if (!runtime.usageByDate) runtime.usageByDate = {};
+  if (!runtime.usageByDate[dateKey]) runtime.usageByDate[dateKey] = {};
+  const entry = runtime.usageByDate[dateKey][tracking.domain] || { seconds: 0, opens: 0, warned: false };
+  entry.seconds += elapsedSec;
+  runtime.usageByDate[dateKey][tracking.domain] = entry;
+
+  // Check usage rule warnings / triggers
+  if (settings.masterEnabled && !state.activeBreak) {
+    for (const rule of settings.usageRules || []) {
+      if (!rule.enabled || !rule.domain) continue;
+      const ruleDom = normalizeDomain(rule.domain);
+      if (tracking.domain === ruleDom || tracking.domain.endsWith('.' + ruleDom)) {
+        if (rule.maxMinutesPerDay > 0) {
+          const limitSec = rule.maxMinutesPerDay * 60;
+          const pct = (entry.seconds / limitSec) * 100;
+          if (!entry.warned && rule.warnAtPercent > 0 && pct >= rule.warnAtPercent && pct < 100) {
+            entry.warned = true;
+            const remainMin = Math.max(1, Math.ceil((limitSec - entry.seconds) / 60));
+            chrome.notifications.create({
+              type: 'basic',
+              iconUrl: chrome.runtime.getURL('assets/icons/icon-128.png'),
+              title: 'Focus Mode — Usage Warning',
+              message: `You have ~${remainMin} min left on ${ruleDom} today.`
+            });
+          } else if (entry.seconds >= limitSec && entry.seconds - elapsedSec < limitSec) {
+            chrome.notifications.create({
+              type: 'basic',
+              iconUrl: chrome.runtime.getURL('assets/icons/icon-128.png'),
+              title: 'Focus Mode — Daily Limit Reached',
+              message: `${ruleDom} is now locked for the rest of the day.`
+            });
+          }
+        }
+      }
+    }
+  }
+
+  await saveRuntime(runtime);
+  await updateBadge(settings, runtime);
+}
+
+async function recordDomainOpen(domain, nowMs = Date.now()) {
+  if (!domain) return;
+  const { settings, runtime } = await loadState();
+  const dateKey = getDateKey(new Date(nowMs));
+  if (!runtime.usageByDate) runtime.usageByDate = {};
+  if (!runtime.usageByDate[dateKey]) runtime.usageByDate[dateKey] = {};
+  const entry = runtime.usageByDate[dateKey][domain] || { seconds: 0, opens: 0, warned: false };
+  entry.opens += 1;
+  runtime.usageByDate[dateKey][domain] = entry;
+  await saveRuntime(runtime);
+  await updateBadge(settings, runtime);
+}
+
+async function switchTrackedTab(tab) {
+  await flushUsage();
+  const newDomain = tab && tab.url ? extractDomainFromUrl(tab.url) : '';
+  const prevDomain = tracking.domain;
+  tracking = {
+    domain: newDomain,
+    tabId: tab ? tab.id : null,
+    startedAt: newDomain ? Date.now() : 0
+  };
+  if (newDomain && newDomain !== prevDomain) {
+    await recordDomainOpen(newDomain);
+  }
+}
+
+async function syncActiveTab() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    await switchTrackedTab(tab || null);
+  } catch {
+    // Ignore when no focused window exists
+  }
+}
+
+async function cleanupExpiredTimers() {
+  const { settings, runtime } = await loadState();
+  const nowMs = Date.now();
+  let changed = false;
+
+  if (runtime.activeDetox && runtime.activeDetox.endsAt <= nowMs) {
+    runtime.activeDetox = null;
+    runtime.completedDetoxCount = (runtime.completedDetoxCount || 0) + 1;
+    changed = true;
+    chrome.notifications.create({
+      type: 'basic',
+      iconUrl: chrome.runtime.getURL('assets/icons/icon-128.png'),
+      title: 'Focus Mode — Detox Complete',
+      message: 'Well done! Your Detox session has finished.'
+    });
+  }
+
+  if (runtime.activeBreak && runtime.activeBreak.endsAt <= nowMs) {
+    runtime.activeBreak = null;
+    changed = true;
+    chrome.notifications.create({
+      type: 'basic',
+      iconUrl: chrome.runtime.getURL('assets/icons/icon-128.png'),
+      title: 'Focus Mode — Break Ended',
+      message: 'Your break is over. Back to calm focus.'
+    });
+  }
+
+  if (changed) {
+    await saveRuntime(runtime);
+  }
+  await updateBadge(settings, runtime);
+}
+
+// Lifecycle hooks
+chrome.runtime.onInstalled.addListener(async () => {
+  const data = await chrome.storage.local.get(['settings', 'runtime']);
+  if (!data.settings) {
+    await chrome.storage.local.set({ settings: structuredClone(DEFAULT_SETTINGS) });
+  }
+  if (!data.runtime) {
+    await chrome.storage.local.set({ runtime: structuredClone(DEFAULT_RUNTIME) });
+  }
+  await chrome.alarms.create(ALARM_TICK, { periodInMinutes: 0.5 });
+  await cleanupExpiredTimers();
+  await syncActiveTab();
+});
+
+chrome.runtime.onStartup.addListener(async () => {
+  await chrome.alarms.create(ALARM_TICK, { periodInMinutes: 0.5 });
+  await cleanupExpiredTimers();
+  await syncActiveTab();
+});
+
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name === ALARM_TICK) {
+    await flushUsage();
+    await cleanupExpiredTimers();
+  }
+});
+
+chrome.tabs.onActivated.addListener(async ({ tabId }) => {
+  try {
+    const tab = await chrome.tabs.get(tabId);
+    await switchTrackedTab(tab);
+  } catch {
+    await switchTrackedTab(null);
+  }
+});
+
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  if (tab.active && changeInfo.url) {
+    await switchTrackedTab(tab);
+  }
+});
+
+chrome.windows.onFocusChanged.addListener(async (windowId) => {
+  if (windowId === chrome.windows.WINDOW_ID_NONE) {
+    await flushUsage();
+    tracking = { domain: '', tabId: null, startedAt: 0 };
+  } else {
+    await syncActiveTab();
+  }
+});
+
+chrome.idle.onStateChanged.addListener(async (newState) => {
+  if (newState === 'active') {
+    await syncActiveTab();
+  } else {
+    await flushUsage();
+    tracking = { domain: '', tabId: null, startedAt: 0 };
+  }
+});
+
+chrome.storage.onChanged.addListener(async () => {
+  const { settings, runtime } = await loadState();
+  await updateBadge(settings, runtime);
+});
+
+// Message router for popup, options, and content scripts
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  (async () => {
+    await cleanupExpiredTimers();
+    const { settings, runtime } = await loadState();
+    const now = new Date();
+
+    switch (msg?.type) {
+      case 'GET_STATE': {
+        const focusState = getFocusState(settings, runtime, now);
+        const calmPicture = pickCalmPicture(settings.calmPictureMode, now);
+        sendResponse({ ok: true, settings, runtime, focusState, calmPicture });
+        return;
+      }
+
+      case 'EVALUATE_URL': {
+        const targetUrl = msg.url || sender?.tab?.url || '';
+        const policy = evaluateUrlPolicy(targetUrl, settings, runtime, now);
+        const calmPicture = pickCalmPicture(settings.calmPictureMode, now);
+        sendResponse({ ok: true, policy, calmPicture, settings });
+        return;
+      }
+
+      case 'TOGGLE_MASTER': {
+        const desired = Boolean(msg.enabled);
+        const nextSettings = { ...settings, masterEnabled: desired };
+        if (!msg.bypassVerified) {
+          const check = validateStrictSettingsChange(settings, nextSettings, runtime, now);
+          if (!check.allowed) {
+            sendResponse({ ok: false, error: check.reason, strictLocked: true });
+            return;
+          }
+        }
+        await chrome.storage.local.set({ settings: nextSettings });
+        await updateBadge(nextSettings, runtime);
+        sendResponse({ ok: true, settings: nextSettings, focusState: getFocusState(nextSettings, runtime, now) });
+        return;
+      }
+
+      case 'START_DETOX': {
+        const minutes = Math.max(1, Math.min(1440, Number(msg.minutes) || 60));
+        const label = (msg.label || `Detox (${minutes}m)`).trim();
+        const startedAt = Date.now();
+        const endsAt = startedAt + minutes * 60 * 1000;
+        // If a strict detox is already running, only allow extending it
+        if (runtime.activeDetox && runtime.activeDetox.endsAt > startedAt && settings.strictMode.enabled) {
+          if (endsAt <= runtime.activeDetox.endsAt) {
+            sendResponse({ ok: false, error: 'Strict Mode is active — you can only extend your Detox timer.' });
+            return;
+          }
+        }
+        runtime.activeDetox = { startedAt, endsAt, label };
+        runtime.activeBreak = null;
+        await saveRuntime(runtime);
+        await updateBadge(settings, runtime);
+        sendResponse({ ok: true, runtime, focusState: getFocusState(settings, runtime) });
+        return;
+      }
+
+      case 'END_DETOX': {
+        const state = getFocusState(settings, runtime, now);
+        if (state.isStrictLocked && !msg.bypassVerified) {
+          sendResponse({ ok: false, error: 'Cannot end Detox early while Strict Mode is active.', strictLocked: true });
+          return;
+        }
+        runtime.activeDetox = null;
+        await saveRuntime(runtime);
+        await updateBadge(settings, runtime);
+        sendResponse({ ok: true, runtime, focusState: getFocusState(settings, runtime) });
+        return;
+      }
+
+      case 'START_EMERGENCY_BREAK': {
+        const state = getFocusState(settings, runtime, now);
+        if (!settings.breaks.emergencyEnabled) {
+          sendResponse({ ok: false, error: 'Emergency breaks are disabled in settings.' });
+          return;
+        }
+        if (state.emergencyRemaining <= 0) {
+          sendResponse({ ok: false, error: 'No emergency breaks remaining today.' });
+          return;
+        }
+        const durationMin = Math.max(1, Math.min(30, Number(settings.breaks.emergencyDurationMin) || 5));
+        const startedAt = Date.now();
+        runtime.activeBreak = {
+          startedAt,
+          endsAt: startedAt + durationMin * 60 * 1000,
+          type: 'emergency'
+        };
+        if (!runtime.emergencyBreaksUsed) runtime.emergencyBreaksUsed = {};
+        runtime.emergencyBreaksUsed[state.dateKey] = (runtime.emergencyBreaksUsed[state.dateKey] || 0) + 1;
+        await saveRuntime(runtime);
+        await updateBadge(settings, runtime);
+        sendResponse({ ok: true, runtime, focusState: getFocusState(settings, runtime) });
+        return;
+      }
+
+      case 'END_BREAK_NOW': {
+        runtime.activeBreak = null;
+        await saveRuntime(runtime);
+        await updateBadge(settings, runtime);
+        sendResponse({ ok: true, runtime, focusState: getFocusState(settings, runtime) });
+        return;
+      }
+
+      case 'SAVE_SETTINGS': {
+        const nextSettings = mergeSettings(msg.settings);
+        if (!msg.bypassVerified) {
+          const check = validateStrictSettingsChange(settings, nextSettings, runtime, now);
+          if (!check.allowed) {
+            sendResponse({ ok: false, error: check.reason, strictLocked: true });
+            return;
+          }
+        }
+        await chrome.storage.local.set({ settings: nextSettings });
+        await updateBadge(nextSettings, runtime);
+        sendResponse({ ok: true, settings: nextSettings, focusState: getFocusState(nextSettings, runtime, now) });
+        return;
+      }
+
+      case 'VERIFY_PIN': {
+        const hashed = await hashPin(msg.pin || '');
+        const valid = Boolean(settings.strictMode.pinHash && hashed === settings.strictMode.pinHash);
+        sendResponse({ ok: valid, error: valid ? '' : 'Incorrect PIN.' });
+        return;
+      }
+
+      default:
+        sendResponse({ ok: false, error: 'Unknown message type' });
+    }
+  })().catch((err) => {
+    sendResponse({ ok: false, error: err?.message || String(err) });
+  });
+
+  return true; // keep channel open for async response
+});
