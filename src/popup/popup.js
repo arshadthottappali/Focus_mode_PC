@@ -1,6 +1,8 @@
 import {
   formatCountdown,
-  formatDuration
+  formatDuration,
+  extractDomainFromUrl,
+  normalizeDomain
 } from '../shared/engine.js';
 
 const masterToggle = document.getElementById('masterToggle');
@@ -150,6 +152,14 @@ function render() {
       heroActions.appendChild(btn);
     }
   }
+
+  // Blocked websites quick count & current tab button
+  const blockedList = settings.blockedSites || [];
+  const blockedCountHint = document.getElementById('blockedCountHint');
+  if (blockedCountHint) {
+    blockedCountHint.textContent = `${blockedList.length} site${blockedList.length === 1 ? '' : 's'}`;
+  }
+  updateCurrentTabBlockButton(blockedList);
 
   // Usage summary
   const todayMap = (runtime.usageByDate && runtime.usageByDate[focusState.dateKey]) || {};
@@ -343,6 +353,64 @@ document.getElementById('startCustomDetox').addEventListener('click', async () =
     showToast(`Detox started for ${minutes} minutes.`);
   }
   await refresh();
+});
+
+async function quickBlockSite(rawInput) {
+  if (!currentData) return;
+  const norm = normalizeDomain(rawInput);
+  if (!norm) {
+    showToast('Enter a valid website (e.g. facebook.com).', true);
+    return;
+  }
+  const next = structuredClone(currentData.settings);
+  if (next.blockedSites.includes(norm)) {
+    showToast(`${norm} is already blocked.`);
+    return;
+  }
+  next.blockedSites.push(norm);
+  const res = await send({ type: 'SAVE_SETTINGS', settings: next });
+  if (!res.ok) {
+    showToast(res.error || 'Could not block site.', true);
+    return;
+  }
+  showToast(`Blocked ${norm}`);
+  await refresh();
+}
+
+function updateCurrentTabBlockButton(blockedList) {
+  const btn = document.getElementById('blockCurrentSiteBtn');
+  if (!btn) return;
+  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    const tab = tabs && tabs[0];
+    const domain = tab?.url ? extractDomainFromUrl(tab.url) : '';
+    if (!domain || blockedList.includes(domain)) {
+      btn.classList.add('hidden');
+      btn.dataset.domain = '';
+      return;
+    }
+    btn.dataset.domain = domain;
+    btn.textContent = `+ Block ${domain}`;
+    btn.classList.remove('hidden');
+  });
+}
+
+document.getElementById('blockCurrentSiteBtn').addEventListener('click', (e) => {
+  const dom = e.currentTarget.dataset.domain;
+  if (dom) quickBlockSite(dom);
+});
+
+document.getElementById('quickBlockBtn').addEventListener('click', () => {
+  const input = document.getElementById('quickBlockInput');
+  quickBlockSite(input.value);
+  input.value = '';
+});
+
+document.getElementById('quickBlockInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const input = e.currentTarget;
+    quickBlockSite(input.value);
+    input.value = '';
+  }
 });
 
 document.getElementById('openOptionsBtn').addEventListener('click', () => {

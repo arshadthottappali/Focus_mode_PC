@@ -82,6 +82,18 @@
 
     <section class="panel">
       <div class="panel-header">
+        <span class="panel-title">Blocked Websites</span>
+        <span class="panel-hint" id="blockedCountHint">0 sites</span>
+      </div>
+      <button class="btn btn-secondary full hidden" id="blockCurrentSiteBtn"></button>
+      <div class="custom-detox">
+        <input type="text" id="quickBlockInput" class="input" placeholder="Add site (e.g. facebook.com)" />
+        <button class="btn btn-primary" id="quickBlockBtn">Block</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
         <span class="panel-title">Today's Browsing</span>
         <span class="panel-hint" id="todayTotal">0m</span>
       </div>

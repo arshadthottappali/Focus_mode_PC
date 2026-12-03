@@ -324,6 +324,16 @@ body {
   cursor: not-allowed;
 }
 
+.btn-secondary {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid #c9dfd4;
+}
+
+.btn-secondary:hover {
+  background: #d2e6dc;
+}
+
 .btn-ghost {
   background: var(--surface);
   color: var(--accent);
