@@ -18,7 +18,7 @@
       </div>
 
       <nav class="nav">
-        <button class="nav-btn active" data-tab="schedules">Schedules</button>
+        <button class="nav-btn active" data-tab="schedules">Schedules &amp; Blocking</button>
         <button class="nav-btn" data-tab="sites">Feeds &amp; Sites</button>
         <button class="nav-btn" data-tab="usage">Usage Limits</button>
         <button class="nav-btn" data-tab="strict">Strict Mode &amp; Breaks</button>
@@ -41,7 +41,7 @@
     <main class="main">
       <div class="toast hidden" id="toast"></div>
 
-      <!-- TAB 1: SCHEDULES -->
+      <!-- TAB 1: SCHEDULES & BLOCKING -->
       <section class="tab-panel active" id="tab-schedules">
         <div class="section-head">
           <div>
@@ -52,6 +52,16 @@
         </div>
 
         <div id="schedulesList" class="stack"></div>
+
+        <div class="card">
+          <h3>Blocked Websites</h3>
+          <p class="muted">Used in Blocklist Mode. Supports domains (<code>reddit.com</code>, <code>facebook.com</code>) or paths (<code>twitch.tv/directory</code>).</p>
+          <div class="inline-form">
+            <input type="text" id="homeNewBlockedSite" class="input" placeholder="e.g. facebook.com" />
+            <button class="btn btn-primary" id="homeAddBlockedSiteBtn">Add</button>
+          </div>
+          <div id="homeBlockedSitesList" class="tag-list"></div>
+        </div>
       </section>
 
       <!-- TAB 2: FEEDS & SITES -->

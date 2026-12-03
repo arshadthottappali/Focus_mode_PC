@@ -208,11 +208,14 @@ function renderSitesAndFeeds() {
     if (el) el.checked = Boolean(s.feeds[key]);
   });
 
-  renderTagList('blockedSitesList', s.blockedSites, (site) => {
+  const removeBlockedSite = (site) => {
     const next = structuredClone(stateData.settings);
     next.blockedSites = next.blockedSites.filter((x) => x !== site);
     saveSettings(next, `Removed ${site}`);
-  });
+  };
+
+  renderTagList('blockedSitesList', s.blockedSites, removeBlockedSite);
+  renderTagList('homeBlockedSitesList', s.blockedSites, removeBlockedSite);
 
   renderTagList('allowedSitesList', s.allowedDomains, (site) => {
     const next = structuredClone(stateData.settings);
@@ -223,6 +226,7 @@ function renderSitesAndFeeds() {
 
 function renderTagList(elementId, list, onRemove) {
   const container = document.getElementById(elementId);
+  if (!container) return;
   container.innerHTML = '';
   if (!list || list.length === 0) {
     container.innerHTML = '<span class="muted">None added yet.</span>';
@@ -256,8 +260,8 @@ FEED_KEYS.forEach((key) => {
   });
 });
 
-document.getElementById('addBlockedSiteBtn').addEventListener('click', () => {
-  const input = document.getElementById('newBlockedSite');
+function addBlockedSiteFromInput(inputId) {
+  const input = document.getElementById(inputId);
   const norm = normalizeDomain(input.value);
   if (!norm) return;
   const next = structuredClone(stateData.settings);
@@ -266,6 +270,15 @@ document.getElementById('addBlockedSiteBtn').addEventListener('click', () => {
     input.value = '';
     saveSettings(next, `Added ${norm}`);
   }
+}
+
+document.getElementById('addBlockedSiteBtn').addEventListener('click', () => addBlockedSiteFromInput('newBlockedSite'));
+document.getElementById('homeAddBlockedSiteBtn').addEventListener('click', () => addBlockedSiteFromInput('homeNewBlockedSite'));
+document.getElementById('homeNewBlockedSite').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') addBlockedSiteFromInput('homeNewBlockedSite');
+});
+document.getElementById('newBlockedSite').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') addBlockedSiteFromInput('newBlockedSite');
 });
 
 document.getElementById('addAllowedSiteBtn').addEventListener('click', () => {
