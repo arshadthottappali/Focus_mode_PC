@@ -17,18 +17,17 @@ Unlike blunt website blockers, Focus Mode lets you keep using YouTube Search for
 
 ## Features
 
-- **Weekday 9–5 Focus (Default Schedule):** Hides YouTube Home, YouTube Shorts, and Instagram Feed automatically Monday–Friday, 09:00–17:00.
-- **Custom Calm Artwork + Live Countdown:** Bundled offline with 4 original serene illustrations (*Misty Mountain Lake*, *Morning Zen Garden*, *Sunlit Pine Forest*, *Rainy Hillside Window*) and a live `You're free in Xh Ym Zs` countdown.
-- **Toolbar On/Off Switch & Quick Digital Detox:** Toggle Focus Mode from the Chrome toolbar or launch an instant Detox session (`25m`, `1h`, `2h`, `4h`, or custom duration).
-- **Multiple Schedules & Overnight Support:** Create unlimited recurring schedules (including overnight sleep schedules like `22:00–07:00`).
-- **Blocklist & Allowlist Modes:** Block custom domains/paths (e.g., `reddit.com`, `x.com`, `tiktok.com`) or enable Allowlist Mode to block the entire web except essential work sites.
+- **Weekday 9–5 Focus + One-Click Presets:** Hides YouTube Home, YouTube Shorts, and Instagram Feed automatically Monday–Friday, 09:00–17:00, with quick presets for **Workday 9–5**, **Deep Morning 8–12**, and **Sleep Guard 22–07** (overnight spans supported).
+- **Custom Calm Artwork + Upload Your Own + Live Countdown:** Bundled offline with 4 original serene illustrations (*Misty Mountain Lake*, *Morning Zen Garden*, *Sunlit Pine Forest*, *Rainy Hillside Window*), support for **uploading up to 6 of your own calm photos** (auto-compressed & stored locally), a **View art** toggle to hide the timer card, and a live `You're free in Xh Ym Zs` countdown.
+- **Zero-Scroll Toolbar Popup & 1-Click Site Blocking:** Start an instant **Quick Detox Session** (`25m`, `1h`, `2h`, `4h`, or custom), block the website you're currently on with **1 click (`+ Block <site>`)**, or manage blocked websites right from the first tab (**Schedules & Blocking**).
+- **Blocklist & Allowlist Modes:** Block custom domains/paths (e.g., `reddit.com`, `facebook.com`, `x.com`, `tiktok.com`) or enable Allowlist Mode to block the entire web except essential work sites.
 - **Usage-Based Lockouts:** Set daily time (minutes) or visit limits per domain with 80% warning notifications and automatic lockout until midnight.
-- **Strict Mode (Anti-Bypass Protection):** Locks the toolbar Off switch and rejects lenient edits during active lockouts while still allowing stricter edits. Choose between:
+- **Strict Mode ON by Default (Anti-Bypass Protection):** Locks the toolbar Off switch (🔒) and rejects lenient edits during active lockouts while still allowing stricter edits. Choose between:
   - **Typing Challenge + Cooldown** (cryptographically random string, paste disabled)
   - **PIN Protection** (6+ characters, salted PBKDF2-SHA256, 5-attempt rate limit)
   - **Unbreakable** (no early exit until the timer finishes)
-- **Built-in Breaks:** Configurable capped **Emergency Breaks** and optional **Periodic Breaks** (e.g., 5 min break every 55 min).
-- **Private Local Usage Stats:** 7-day browsing chart and daily domain breakdown stored only in `chrome.storage.local`.
+- **Built-in Breaks with Instant Re-Lock:** Configurable capped **Emergency Breaks** and optional **Periodic Breaks** (e.g., 5 min break every 55 min) that automatically pause media and snap back to the calm Focus screen the exact second the break ends.
+- **Automatic Calm Dark Mode & Private Local Stats:** Adapts automatically to Chrome/OS dark mode, with a live 7-day browsing chart and daily domain breakdown stored only in `chrome.storage.local`.
 
 ---
 
