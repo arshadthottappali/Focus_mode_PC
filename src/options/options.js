@@ -197,6 +197,27 @@ document.getElementById('addScheduleBtn').addEventListener('click', () => {
   saveSettings(next, 'Schedule added');
 });
 
+const SCHEDULE_PRESETS = {
+  workday: { name: 'Workday Focus', days: [1, 2, 3, 4, 5], startTime: '09:00', endTime: '17:00' },
+  morning: { name: 'Deep Morning', days: [1, 2, 3, 4, 5], startTime: '08:00', endTime: '12:00' },
+  sleep: { name: 'Sleep Guard', days: [0, 1, 2, 3, 4, 5, 6], startTime: '22:00', endTime: '07:00' }
+};
+
+document.querySelectorAll('.preset-chip[data-preset]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (!stateData) return;
+    const preset = SCHEDULE_PRESETS[btn.dataset.preset];
+    if (!preset) return;
+    const next = structuredClone(stateData.settings);
+    next.schedules.push({
+      id: `sched-${Date.now()}`,
+      enabled: true,
+      ...preset
+    });
+    saveSettings(next, `Added "${preset.name}"`);
+  });
+});
+
 function renderSitesAndFeeds() {
   const s = stateData.settings;
   document.querySelectorAll('input[name="blockingMode"]').forEach((r) => {

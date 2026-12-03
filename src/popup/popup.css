@@ -460,6 +460,65 @@ body {
   background: var(--accent-soft);
 }
 
+.panel-compact {
+  padding: 9px 12px;
+  gap: 8px;
+}
+
+.collapse-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  font-family: inherit;
+}
+
 .hidden {
   display: none !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141d19;
+    --surface: #1b2722;
+    --surface-muted: #22312b;
+    --text: #edf2ef;
+    --text-muted: #9eb0a7;
+    --accent: #4c9a7b;
+    --accent-hover: #3f8468;
+    --accent-soft: #20372e;
+    --border: #2a3b34;
+  }
+
+  .slider {
+    background: #3b4d45;
+  }
+
+  .input:focus {
+    background: #16201c;
+  }
+
+  .btn-secondary {
+    border-color: #2f4d41;
+  }
+
+  .btn-secondary:hover {
+    background: #274438;
+  }
+
+  .strict-panel {
+    background: #252117;
+    border-color: #8c6424;
+  }
+
+  .challenge-code {
+    background: #1b1912;
+    border-color: #5e4b2a;
+    color: #f3e6cc;
+  }
 }

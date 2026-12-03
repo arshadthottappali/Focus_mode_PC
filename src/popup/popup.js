@@ -413,6 +413,13 @@ document.getElementById('quickBlockInput').addEventListener('keydown', (e) => {
   }
 });
 
+document.getElementById('usageToggleBtn').addEventListener('click', (e) => {
+  const expanded = usageList.classList.toggle('hidden') === false;
+  e.currentTarget.setAttribute('aria-expanded', String(expanded));
+  const caret = document.getElementById('usageCaret');
+  if (caret) caret.textContent = expanded ? '▴' : '▾';
+});
+
 document.getElementById('openOptionsBtn').addEventListener('click', () => {
   chrome.runtime.openOptionsPage();
 });

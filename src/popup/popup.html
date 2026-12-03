@@ -92,12 +92,12 @@
       </div>
     </section>
 
-    <section class="panel">
-      <div class="panel-header">
+    <section class="panel panel-compact">
+      <button type="button" class="collapse-trigger" id="usageToggleBtn" aria-expanded="false">
         <span class="panel-title">Today's Browsing</span>
-        <span class="panel-hint" id="todayTotal">0m</span>
-      </div>
-      <div class="usage-list" id="usageList">
+        <span class="panel-hint"><span id="todayTotal">0m</span> <span id="usageCaret">▾</span></span>
+      </button>
+      <div class="usage-list hidden" id="usageList">
         <div class="empty-note">No tracked browsing yet today.</div>
       </div>
     </section>

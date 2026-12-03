@@ -132,6 +132,32 @@
           box-shadow: 0 24px 64px rgba(0, 0, 0, 0.38);
           text-align: center;
           animation: fmFadeIn 0.35s ease-out;
+          transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        .card.art-only {
+          opacity: 0;
+          transform: scale(0.97);
+          pointer-events: none;
+        }
+        .art-toggle {
+          position: absolute;
+          bottom: 14px;
+          left: 20px;
+          z-index: 3;
+          background: rgba(20, 32, 28, 0.45);
+          color: rgba(247, 245, 240, 0.8);
+          border: 1px solid rgba(244, 241, 234, 0.18);
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
+          padding: 6px 12px;
+          border-radius: 999px;
+          font-size: 11.5px;
+          font-weight: 500;
+          letter-spacing: 0.02em;
+        }
+        .art-toggle:hover {
+          background: rgba(20, 32, 28, 0.68);
+          color: #ffffff;
         }
         @keyframes fmFadeIn {
           from { opacity: 0; transform: translateY(10px); }
@@ -233,7 +259,7 @@
       </style>
       <div class="backdrop" id="fm-backdrop"></div>
       <div class="scrim"></div>
-      <div class="card">
+      <div class="card" id="fm-card">
         <div class="pill"><span class="dot"></span><span id="fm-reason"></span></div>
         <p class="heading">You're free in</p>
         <div class="countdown" id="fm-countdown">--:--</div>
@@ -245,6 +271,7 @@
           ${emergencyAllowed ? `<button class="btn-break" id="fm-break-btn">Take ${emergencyDur}m Emergency Break (${emergencyRem} left)</button>` : ''}
         </div>
       </div>
+      <button type="button" class="art-toggle" id="fm-art-toggle">View art</button>
       <div class="art-caption" id="fm-caption"></div>
     `;
 
@@ -253,6 +280,15 @@
     shadow.getElementById('fm-quote').textContent = `“${calmPicture.quote || 'Stay present.'}”`;
     shadow.getElementById('fm-until').textContent = endClock ? `Ends at ${endClock}` : '';
     shadow.getElementById('fm-caption').textContent = `${calmPicture.name || 'Calm Picture'} · Focus Mode`;
+
+    const artToggleBtn = shadow.getElementById('fm-art-toggle');
+    const cardEl = shadow.getElementById('fm-card');
+    if (artToggleBtn && cardEl) {
+      artToggleBtn.addEventListener('click', () => {
+        const hiding = cardEl.classList.toggle('art-only');
+        artToggleBtn.textContent = hiding ? 'Show timer' : 'View art';
+      });
+    }
 
     const countdownEl = shadow.getElementById('fm-countdown');
     const updateTimer = () => {
