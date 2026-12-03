@@ -227,13 +227,25 @@ async function recordDomainOpen(domain, nowMs = Date.now()) {
   await updateBadge(settings, runtime);
 }
 
+async function isBrowserActivelyFocused() {
+  try {
+    const idleState = await chrome.idle.queryState(60);
+    if (idleState !== 'active') return false;
+    const win = await chrome.windows.getLastFocused();
+    return Boolean(win && win.focused && win.state !== 'minimized');
+  } catch {
+    return false;
+  }
+}
+
 async function switchTrackedTab(tab) {
   await flushUsage();
   const prev = await getTracking();
-  const newDomain = tab && tab.url ? extractDomainFromUrl(tab.url) : '';
+  const active = tab ? await isBrowserActivelyFocused() : false;
+  const newDomain = active && tab && tab.url ? extractDomainFromUrl(tab.url) : '';
   await setTracking({
     domain: newDomain,
-    tabId: tab ? tab.id : null,
+    tabId: active && tab ? tab.id : null,
     startedAt: newDomain ? Date.now() : 0
   });
   if (newDomain && newDomain !== prev.domain) {
@@ -243,6 +255,12 @@ async function switchTrackedTab(tab) {
 
 async function syncActiveTab() {
   try {
+    const active = await isBrowserActivelyFocused();
+    if (!active) {
+      await flushUsage();
+      await setTracking({ domain: '', tabId: null, startedAt: 0 });
+      return;
+    }
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
     await switchTrackedTab(tab || null);
   } catch {
@@ -305,11 +323,17 @@ chrome.runtime.onStartup.addListener(async () => {
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === ALARM_TICK) {
-    const current = await getTracking();
-    if (!current.domain) {
-      await syncActiveTab();
-    } else {
+    const active = await isBrowserActivelyFocused();
+    if (!active) {
       await flushUsage();
+      await setTracking({ domain: '', tabId: null, startedAt: 0 });
+    } else {
+      const current = await getTracking();
+      if (!current.domain) {
+        await syncActiveTab();
+      } else {
+        await flushUsage();
+      }
     }
     await cleanupExpiredTimers();
   } else if (alarm.name === ALARM_BREAK_END || alarm.name === ALARM_DETOX_END) {
