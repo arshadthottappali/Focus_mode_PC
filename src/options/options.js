@@ -635,6 +635,7 @@ document.querySelectorAll('input[name="calmMode"]').forEach((r) => {
 });
 
 let selectedChartDays = 7;
+let selectedDateKey = null;
 
 document.querySelectorAll('.preset-chip[data-range]').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -646,19 +647,27 @@ document.querySelectorAll('.preset-chip[data-range]').forEach((btn) => {
   });
 });
 
+document.getElementById('backToTodayBtn').addEventListener('click', () => {
+  if (!stateData) return;
+  selectedDateKey = stateData.focusState.dateKey;
+  renderStats();
+});
+
 function renderStats() {
   const { runtime, focusState } = stateData;
   const usageByDate = runtime.usageByDate || {};
-  const todayMap = usageByDate[focusState.dateKey] || {};
+  const todayKey = focusState.dateKey;
+  if (!selectedDateKey) selectedDateKey = todayKey;
+
+  const todayMap = usageByDate[todayKey] || {};
   const todayEntries = Object.entries(todayMap)
-    .map(([domain, stat]) => ({ domain, seconds: stat.seconds || 0, opens: stat.opens || 0 }))
-    .sort((a, b) => b.seconds - a.seconds);
+    .map(([domain, stat]) => ({ domain, seconds: stat.seconds || 0, opens: stat.opens || 0 }));
 
-  const totalSec = todayEntries.reduce((s, e) => s + e.seconds, 0);
-  const totalOpens = todayEntries.reduce((s, e) => s + e.opens, 0);
+  const todayTotalSec = todayEntries.reduce((s, e) => s + e.seconds, 0);
+  const todayTotalOpens = todayEntries.reduce((s, e) => s + e.opens, 0);
 
-  document.getElementById('kpiTodayTime').textContent = formatDuration(totalSec);
-  document.getElementById('kpiTodayOpens').textContent = String(totalOpens);
+  document.getElementById('kpiTodayTime').textContent = formatDuration(todayTotalSec);
+  document.getElementById('kpiTodayOpens').textContent = String(todayTotalOpens);
   document.getElementById('kpiDetoxCount').textContent = String(runtime.completedDetoxCount || 0);
 
   const titleEl = document.getElementById('chartTitle');
@@ -676,38 +685,79 @@ function renderStats() {
     const map = usageByDate[key] || {};
     const sec = Object.values(map).reduce((sum, x) => sum + (x.seconds || 0), 0);
     days.push({
+      key,
+      dateObj: d,
       label: selectedChartDays === 7 ? DAY_NAMES[d.getDay()] : (i % 5 === 0 ? `${d.getDate()}` : ''),
-      tooltip: `${key}: ${formatDuration(sec)}`,
+      tooltip: `${key}: ${formatDuration(sec)} (click to view)`,
       sec
     });
   }
+
+  const rangeTotalSec = days.reduce((sum, d) => sum + d.sec, 0);
+  const avgSec = Math.round(rangeTotalSec / Math.max(1, days.length));
+  const avgEl = document.getElementById('chartAvg');
+  if (avgEl) {
+    avgEl.textContent = `Daily avg: ${formatDuration(avgSec)} · Click any bar to inspect that day`;
+  }
+
   const maxSec = Math.max(60, ...days.map((d) => d.sec));
   days.forEach((d) => {
     const pct = Math.max(4, Math.round((d.sec / maxSec) * 100));
     const col = document.createElement('div');
-    col.className = 'bar-col';
+    col.className = `bar-col ${d.key === selectedDateKey ? 'selected' : ''}`;
     col.title = d.tooltip;
     col.innerHTML = `
       <span class="bar-val">${selectedChartDays === 7 ? formatDuration(d.sec) : ''}</span>
       <div class="bar-fill" style="height: ${pct}%"></div>
       <span class="bar-day">${d.label}</span>
     `;
+    col.addEventListener('click', () => {
+      selectedDateKey = d.key;
+      renderStats();
+    });
     chart.appendChild(col);
   });
 
-  // Domain table
+  // Selected day's domain breakdown with proportional horizontal progress bars
+  const isToday = selectedDateKey === todayKey;
+  const breakdownTitle = document.getElementById('breakdownTitle');
+  const backBtn = document.getElementById('backToTodayBtn');
+  const selectedMap = usageByDate[selectedDateKey] || {};
+  const selectedEntries = Object.entries(selectedMap)
+    .map(([domain, stat]) => ({ domain, seconds: stat.seconds || 0, opens: stat.opens || 0 }))
+    .sort((a, b) => b.seconds - a.seconds);
+  const selectedTotalSec = selectedEntries.reduce((s, e) => s + e.seconds, 0);
+
+  if (breakdownTitle) {
+    breakdownTitle.textContent = isToday
+      ? `Today's Breakdown (${formatDuration(selectedTotalSec)})`
+      : `${selectedDateKey} Breakdown (${formatDuration(selectedTotalSec)})`;
+  }
+  if (backBtn) {
+    backBtn.classList.toggle('hidden', isToday);
+  }
+
   const table = document.getElementById('domainTable');
   table.innerHTML = '';
-  if (todayEntries.length === 0) {
-    table.innerHTML = '<p class="muted">No browsing recorded yet today.</p>';
+  if (selectedEntries.length === 0) {
+    table.innerHTML = `<p class="muted">No browsing recorded on ${isToday ? 'today' : selectedDateKey}.</p>`;
     return;
   }
-  todayEntries.forEach((item) => {
+
+  const denom = Math.max(1, selectedTotalSec);
+  selectedEntries.forEach((item) => {
+    const sharePct = Math.round((item.seconds / denom) * 100);
+    const barPct = Math.max(3, sharePct);
     const row = document.createElement('div');
-    row.className = 'domain-row';
+    row.className = 'domain-row-rich';
     row.innerHTML = `
-      <strong class="dom-name"></strong>
-      <span class="muted">${formatDuration(item.seconds)} · ${item.opens} opens</span>
+      <div class="domain-row-top">
+        <strong class="dom-name"></strong>
+        <span class="muted">${formatDuration(item.seconds)} (${sharePct}%) · ${item.opens} opens</span>
+      </div>
+      <div class="domain-bar-track">
+        <div class="domain-bar-fill" style="width: ${barPct}%"></div>
+      </div>
     `;
     row.querySelector('.dom-name').textContent = item.domain;
     table.appendChild(row);

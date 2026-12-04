@@ -647,6 +647,66 @@ code {
   font-size: 9px;
 }
 
+.bar-col {
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 4px 2px;
+  transition: background 0.15s;
+}
+
+.bar-col:hover {
+  background: var(--surface-alt);
+}
+
+.bar-col .bar-fill {
+  opacity: 0.72;
+}
+
+.bar-col:hover .bar-fill,
+.bar-col.selected .bar-fill {
+  opacity: 1;
+}
+
+.bar-col.selected {
+  background: var(--accent-soft);
+}
+
+.bar-col.selected .bar-day {
+  color: var(--accent);
+}
+
+.domain-row-rich {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.domain-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.domain-bar-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.domain-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
 .hidden {
   display: none !important;
 }
