@@ -1,5 +1,9 @@
 # Focus Mode — Free, Open-Source Chrome Extension for Deep Focus
 
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install%20Focus%20Mode-2f6853?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg)
+
+> **Install in 1 click:** [Focus Mode on the Chrome Web Store](https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg)
+
 **Focus Mode** is a free, open-source, privacy-first **Chrome extension (Manifest V3)** inspired by **Lock Me Out** and **Digital Detox**. Between **9 AM and 5 PM on weekdays** (or any custom schedule/Detox timer), it surgically hides the **YouTube Home feed**, **YouTube Shorts**, and the **Instagram feed** (plus Reels & Explore) and replaces them with **custom offline calm artwork** and a **live countdown showing how long until you're free**.
 
 Unlike blunt website blockers, Focus Mode lets you keep using YouTube Search for work tutorials and Instagram DMs while eliminating algorithmic feeds — or switch to full-site blocking, **Allowlist Mode**, **daily usage limits**, and **Strict Mode** when you need zero loopholes.
@@ -51,7 +55,11 @@ Unlike blunt website blockers, Focus Mode lets you keep using YouTube Search for
 
 ## How to Install in Chrome
 
-### Option 1: Easy Way (No Coding Required)
+### Option 1: Chrome Web Store (Recommended — 1 Click)
+
+Install directly from the **[Chrome Web Store](https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg)**, then pin **Focus Mode** to your toolbar and (recommended) enable **Allow in Incognito** under `chrome://extensions` → **Details**.
+
+### Option 2: Manual / Developer Install (From GitHub ZIP)
 
 1. Click the green **Code** button near the top of this GitHub page, then click **Download ZIP**.
 2. Find the downloaded `.zip` file on your computer and **unzip / extract** it (right-click → **Extract All…** on Windows, or double-click on Mac).
@@ -61,7 +69,7 @@ Unlike blunt website blockers, Focus Mode lets you keep using YouTube Search for
 5. Click **Load unpacked** (top-left) and select the unzipped folder (the one containing `manifest.json`).
 6. *(Recommended)* Click the puzzle-piece icon in Chrome's toolbar to **pin Focus Mode**, then click **Details** on the Focus Mode card in `chrome://extensions` and turn on **Allow in Incognito** so Incognito tabs are also protected.
 
-### Option 2: Using Git
+### Option 3: Using Git
 
 ```bash
 git clone https://github.com/arshadthottappali/Focus_mode_PC.git
@@ -89,24 +97,22 @@ Yes. Enable **Strict Mode** in the dashboard. Once a schedule or Detox is active
 
 ## Make Focus Mode Unremovable (Optional Anti-Tamper Setup)
 
-Chrome does not allow any extension to block its own removal at `chrome://extensions`. If you want **true Lock Me Out / Cold Turkey-level tamper resistance** (so the **Remove** and **Disable** buttons are greyed out in Chrome), you can force-install Focus Mode via Chrome's official Managed Policy once it is live on the Chrome Web Store:
-
-> Replace `<EXTENSION_ID>` below with Focus Mode's 32-character Chrome Web Store ID (coming soon after store approval).
+Chrome does not allow any extension to block its own removal at `chrome://extensions`. If you want **true Lock Me Out / Cold Turkey-level tamper resistance** (so the **Remove** and **Disable** buttons are greyed out in Chrome), you can force-install Focus Mode (`inbkpfijjhgphphmgochpgaelghlkafg`) via Chrome's official Managed Policy:
 
 * **Windows (PowerShell as Administrator):**
   ```powershell
   New-Item -Path "HKLM:\SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist" -Force | Out-Null
-  New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist" -Name "1" -Value "<EXTENSION_ID>;https://clients2.google.com/service/update2/crx" -PropertyType String -Force
+  New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist" -Name "1" -Value "inbkpfijjhgphphmgochpgaelghlkafg;https://clients2.google.com/service/update2/crx" -PropertyType String -Force
   ```
 * **Linux (`/etc/opt/chrome/policies/managed/focus-mode.json`):**
   ```json
   {
     "ExtensionInstallForcelist": [
-      "<EXTENSION_ID>;https://clients2.google.com/service/update2/crx"
+      "inbkpfijjhgphphmgochpgaelghlkafg;https://clients2.google.com/service/update2/crx"
     ]
   }
   ```
-* **macOS:** Add `ExtensionInstallForcelist` with `<EXTENSION_ID>;https://clients2.google.com/service/update2/crx` to `/Library/Managed Preferences/com.google.Chrome.plist` (or via a `.mobileconfig` profile).
+* **macOS:** Add `ExtensionInstallForcelist` with `inbkpfijjhgphphmgochpgaelghlkafg;https://clients2.google.com/service/update2/crx` to `/Library/Managed Preferences/com.google.Chrome.plist` (or via a `.mobileconfig` profile).
 
 Restart Chrome after applying the policy — Focus Mode's Disable and Remove toggles will be locked. To undo it later, delete the policy entry and restart Chrome.
 
