@@ -630,10 +630,21 @@ code {
   transition: 0.15s;
 }
 
-.preset-chip:hover {
+.preset-chip:hover,
+.preset-chip.active-range {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.bar-chart.range-30 {
+  grid-template-columns: repeat(30, 1fr);
+  gap: 3px;
+}
+
+.bar-chart.range-30 .bar-val,
+.bar-chart.range-30 .bar-day {
+  font-size: 9px;
 }
 
 .hidden {

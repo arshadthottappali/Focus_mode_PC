@@ -352,8 +352,15 @@
         </div>
 
         <div class="card">
-          <h3>Last 7 Days</h3>
+          <div class="rule-top">
+            <h3 id="chartTitle">Last 7 Days</h3>
+            <div class="preset-bar">
+              <button type="button" class="preset-chip active-range" data-range="7">7 Days</button>
+              <button type="button" class="preset-chip" data-range="30">30 Days</button>
+            </div>
+          </div>
           <div id="weekChart" class="bar-chart"></div>
+          <p class="muted">Up to 365 days of daily history are saved locally on your device.</p>
         </div>
 
         <div class="card">

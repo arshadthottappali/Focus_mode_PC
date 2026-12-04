@@ -634,6 +634,18 @@ document.querySelectorAll('input[name="calmMode"]').forEach((r) => {
   });
 });
 
+let selectedChartDays = 7;
+
+document.querySelectorAll('.preset-chip[data-range]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    selectedChartDays = Number(btn.dataset.range) === 30 ? 30 : 7;
+    document.querySelectorAll('.preset-chip[data-range]').forEach((b) => {
+      b.classList.toggle('active-range', Number(b.dataset.range) === selectedChartDays);
+    });
+    if (stateData) renderStats();
+  });
+});
+
 function renderStats() {
   const { runtime, focusState } = stateData;
   const usageByDate = runtime.usageByDate || {};
@@ -649,25 +661,34 @@ function renderStats() {
   document.getElementById('kpiTodayOpens').textContent = String(totalOpens);
   document.getElementById('kpiDetoxCount').textContent = String(runtime.completedDetoxCount || 0);
 
-  // 7-day bar chart
+  const titleEl = document.getElementById('chartTitle');
+  if (titleEl) titleEl.textContent = `Last ${selectedChartDays} Days`;
+
   const chart = document.getElementById('weekChart');
   chart.innerHTML = '';
+  chart.classList.toggle('range-30', selectedChartDays === 30);
+
   const days = [];
-  for (let i = 6; i >= 0; i--) {
+  for (let i = selectedChartDays - 1; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
     const key = getDateKey(d);
     const map = usageByDate[key] || {};
     const sec = Object.values(map).reduce((sum, x) => sum + (x.seconds || 0), 0);
-    days.push({ label: DAY_NAMES[d.getDay()], sec });
+    days.push({
+      label: selectedChartDays === 7 ? DAY_NAMES[d.getDay()] : (i % 5 === 0 ? `${d.getDate()}` : ''),
+      tooltip: `${key}: ${formatDuration(sec)}`,
+      sec
+    });
   }
   const maxSec = Math.max(60, ...days.map((d) => d.sec));
   days.forEach((d) => {
     const pct = Math.max(4, Math.round((d.sec / maxSec) * 100));
     const col = document.createElement('div');
     col.className = 'bar-col';
+    col.title = d.tooltip;
     col.innerHTML = `
-      <span class="bar-val">${formatDuration(d.sec)}</span>
+      <span class="bar-val">${selectedChartDays === 7 ? formatDuration(d.sec) : ''}</span>
       <div class="bar-fill" style="height: ${pct}%"></div>
       <span class="bar-day">${d.label}</span>
     `;

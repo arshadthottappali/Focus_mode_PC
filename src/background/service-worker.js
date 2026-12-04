@@ -124,9 +124,10 @@ async function loadState() {
 }
 
 async function saveRuntime(runtime) {
+  // Retain up to 365 days (1 full year) of local daily usage stats
   const keys = Object.keys(runtime.usageByDate || {}).sort();
-  if (keys.length > 14) {
-    for (const k of keys.slice(0, keys.length - 14)) {
+  if (keys.length > 365) {
+    for (const k of keys.slice(0, keys.length - 365)) {
       delete runtime.usageByDate[k];
     }
   }
