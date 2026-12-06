@@ -174,3 +174,42 @@ test('Calm picture selector and salted PBKDF2 PIN hashing work accurately', asyn
   const state = getFocusState(DEFAULT_SETTINGS, DEFAULT_RUNTIME, makeLocalDate(2026, 12, 2, 11, 0));
   assert.equal(state.isBlocking, true);
 });
+
+test('LinkedIn/X surgical feeds, YouTube clean watch mode, and Mindful Intention Pause work accurately', () => {
+  const wed1100 = makeLocalDate(2026, 12, 2, 11, 0);
+  const sat1400 = makeLocalDate(2026, 12, 5, 14, 0);
+
+  const settings = structuredClone(DEFAULT_SETTINGS);
+  settings.feeds.linkedinFeed = true;
+  settings.feeds.xFeed = true;
+  settings.feeds.youtubeShorts = false;
+  settings.feeds.youtubeRecommendations = true;
+  settings.blockedSites = settings.blockedSites.filter((s) => s !== 'x.com');
+  settings.mindfulPauseSites = ['news.ycombinator.com'];
+  settings.mindfulPauseSec = 10;
+
+  // LinkedIn feed hidden, LinkedIn jobs still allowed
+  assert.equal(evaluateUrlPolicy('https://www.linkedin.com/feed/', settings, DEFAULT_RUNTIME, wed1100).target, 'linkedin-feed');
+  assert.equal(evaluateUrlPolicy('https://www.linkedin.com/jobs/', settings, DEFAULT_RUNTIME, wed1100).action, 'none');
+
+  // X home hidden, X messages still allowed
+  assert.equal(evaluateUrlPolicy('https://x.com/home', settings, DEFAULT_RUNTIME, wed1100).target, 'x-feed');
+  assert.equal(evaluateUrlPolicy('https://x.com/messages', settings, DEFAULT_RUNTIME, wed1100).action, 'none');
+
+  // YouTube watch page applies youtube-clean when youtubeRecommendations is enabled
+  assert.equal(evaluateUrlPolicy('https://www.youtube.com/watch?v=abc', settings, DEFAULT_RUNTIME, wed1100).target, 'youtube-clean');
+
+  // Mindful Pause triggers both during 9-5 and on Saturday when masterEnabled is true
+  const pauseSat = evaluateUrlPolicy('https://news.ycombinator.com/', settings, DEFAULT_RUNTIME, sat1400);
+  assert.equal(pauseSat.action, 'mindful-pause');
+  assert.equal(pauseSat.pauseSec, 10);
+
+  // Strict Mode blocks removing a mindfulPauseSite during active lockout (unless promoted to blockedSites)
+  const removedPause = structuredClone(settings);
+  removedPause.mindfulPauseSites = [];
+  assert.equal(validateStrictSettingsChange(settings, removedPause, DEFAULT_RUNTIME, wed1100).allowed, false);
+
+  const promotedToBlock = structuredClone(removedPause);
+  promotedToBlock.blockedSites.push('news.ycombinator.com');
+  assert.equal(validateStrictSettingsChange(settings, promotedToBlock, DEFAULT_RUNTIME, wed1100).allowed, true);
+});

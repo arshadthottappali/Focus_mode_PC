@@ -31,15 +31,19 @@ export const DEFAULT_SETTINGS = {
   // 'blocklist' (block listed feeds & sites) or 'allowlist' (block everything except allowedDomains)
   blockingMode: 'blocklist',
 
-  // Surgical feed hiding for YouTube & Instagram during active focus/detox
+  // Surgical feed hiding for YouTube, Instagram, LinkedIn & X during active focus/detox
   feeds: {
     youtubeHome: true,
     youtubeShorts: true,
+    youtubeRecommendations: false,
+    youtubeComments: false,
     youtubeFullSite: false,
     instagramFeed: true,
     instagramReels: true,
     instagramExplore: true,
-    instagramFullSite: false
+    instagramFullSite: false,
+    linkedinFeed: false,
+    xFeed: false
   },
 
   // Custom domains or URL keywords blocked in blocklist mode
@@ -48,6 +52,10 @@ export const DEFAULT_SETTINGS = {
     'reddit.com',
     'x.com'
   ],
+
+  // Domains that trigger a calm breathing pause ('one sec' style) before opening
+  mindfulPauseSites: [],
+  mindfulPauseSec: 8,
 
   // Domains allowed in allowlist mode
   allowedDomains: [

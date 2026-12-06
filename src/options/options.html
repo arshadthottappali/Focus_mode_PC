@@ -101,7 +101,7 @@
         </div>
 
         <div class="card">
-          <h3>YouTube &amp; Instagram Surgical Hiding</h3>
+          <h3>Surgical Feed &amp; Distraction Hiding</h3>
           <div class="toggle-grid">
             <label class="toggle-row">
               <div>
@@ -116,6 +116,20 @@
                 <span>Hides Shorts shelves, sidebar tab, and blocks /shorts/ pages.</span>
               </div>
               <input type="checkbox" id="feed-youtubeShorts" />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>YouTube Watch-Page Recommendations</strong>
+                <span>Hides the right-hand recommended videos sidebar &amp; end-screen cards while watching tutorials.</span>
+              </div>
+              <input type="checkbox" id="feed-youtubeRecommendations" />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>YouTube Comments</strong>
+                <span>Hides comment threads below YouTube videos.</span>
+              </div>
+              <input type="checkbox" id="feed-youtubeComments" />
             </label>
             <label class="toggle-row">
               <div>
@@ -152,6 +166,20 @@
               </div>
               <input type="checkbox" id="feed-instagramFullSite" />
             </label>
+            <label class="toggle-row">
+              <div>
+                <strong>LinkedIn Home Feed</strong>
+                <span>Hides the LinkedIn feed while keeping Jobs, Messaging &amp; Search working.</span>
+              </div>
+              <input type="checkbox" id="feed-linkedinFeed" />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>X / Twitter Home Feed</strong>
+                <span>Hides the "For You" / Home timeline while keeping Search &amp; DMs usable (remove x.com from Blocked Websites to use partial mode).</span>
+              </div>
+              <input type="checkbox" id="feed-xFeed" />
+            </label>
           </div>
         </div>
 
@@ -175,6 +203,24 @@
             </div>
             <div id="allowedSitesList" class="tag-list"></div>
           </div>
+        </div>
+
+        <div class="card">
+          <div class="rule-top">
+            <div>
+              <h3>Mindful Intention Pause (“one sec” Breathing Mode)</h3>
+              <p class="muted">Instead of a hard block, opening these sites shows a calm breathing pause so you break autopilot before continuing (10m pass).</p>
+            </div>
+            <div class="field-row" style="min-width: 130px;">
+              <label for="mindfulPauseSec">Pause (seconds)</label>
+              <input type="number" id="mindfulPauseSec" class="input" min="3" max="30" />
+            </div>
+          </div>
+          <div class="inline-form">
+            <input type="text" id="newMindfulSite" class="input" placeholder="e.g. news.ycombinator.com or linkedin.com" />
+            <button class="btn btn-primary" id="addMindfulSiteBtn">Add</button>
+          </div>
+          <div id="mindfulSitesList" class="tag-list"></div>
         </div>
       </section>
 
@@ -372,6 +418,16 @@
             <button type="button" class="preset-chip hidden" id="backToTodayBtn">Back to Today</button>
           </div>
           <div id="domainTable" class="domain-table"></div>
+        </div>
+
+        <div class="card">
+          <h3>Private Local Backup (Export / Import)</h3>
+          <p class="muted">Save your schedules, blocked websites, custom photos, and 365-day usage history to a <code>.json</code> file — no cloud account needed.</p>
+          <div class="inline-form">
+            <button type="button" class="btn btn-primary" id="exportBackupBtn">Export Backup (.json)</button>
+            <button type="button" class="btn btn-secondary" id="importBackupBtn">Import Backup (.json)</button>
+            <input type="file" id="importBackupInput" class="hidden" accept="application/json,.json" />
+          </div>
         </div>
       </section>
     </main>

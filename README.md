@@ -1,73 +1,75 @@
-# Focus Mode — Free, Open-Source Chrome Extension for Deep Focus
+# Focus Mode: Site Blocker, Shorts & Feed Hider — Free Chrome Extension
 
 [![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install%20Focus%20Mode-2f6853?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg)
 
-> **Install in 1 click:** [Focus Mode on the Chrome Web Store](https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg)
+> **1-Click Install:** [Focus Mode on the Chrome Web Store](https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg) (`inbkpfijjhgphphmgochpgaelghlkafg`)
 
-**Focus Mode** is a free, open-source, privacy-first **Chrome extension (Manifest V3)** inspired by **Lock Me Out** and **Digital Detox**. Between **9 AM and 5 PM on weekdays** (or any custom schedule/Detox timer), it surgically hides the **YouTube Home feed**, **YouTube Shorts**, and the **Instagram feed** (plus Reels & Explore) and replaces them with **custom offline calm artwork** and a **live countdown showing how long until you're free**.
+**Focus Mode** is a **100% free, open-source, zero-tracking Chrome extension (Manifest V3)** that combines the best of **BlockSite**, **StayFocusd**, **Unhook**, **News Feed Eradicator**, **one sec**, **Lock Me Out**, and **Digital Detox** in a single calm tool — with **zero subscriptions and zero site-count paywalls**.
 
-Unlike blunt website blockers, Focus Mode lets you keep using YouTube Search for work tutorials and Instagram DMs while eliminating algorithmic feeds — or switch to full-site blocking, **Allowlist Mode**, **daily usage limits**, and **Strict Mode** when you need zero loopholes.
-
----
-
-## Who Is Focus Mode For?
-
-- **Remote workers & developers** who want a weekday 9–5 YouTube Home / Shorts / Instagram feed blocker without blocking YouTube tutorials.
-- **Students & exam prep** looking for a free desktop Chrome alternative to Android's **Lock Me Out** or **Digital Detox**.
-- **Anyone doing a dopamine detox** who needs Strict Mode (PIN, typing challenge + cooldown, or Unbreakable timer) so they can't impulsively toggle the blocker off.
-- **Privacy-conscious users** who want 100% local, zero-telemetry browsing stats and zero ads.
+Between **9 AM and 5 PM on weekdays** (or any custom schedule, daily usage limit, or timed Detox), Focus Mode surgically hides algorithmic feeds (**YouTube Home, YouTube Shorts, YouTube Recommendations/Comments, Instagram Home/Reels/Explore, LinkedIn Feed, and X/Twitter Home Feed**) and blocks distracting websites — replacing them with **serene offline watercolor art (or your own uploaded photos)** and a **live countdown showing how long until you're free**.
 
 ---
 
-## Features
+## Why Choose Focus Mode Over Other Chrome Extensions?
 
-- **Weekday 9–5 Focus + One-Click Presets:** Hides YouTube Home, YouTube Shorts, and Instagram Feed automatically Monday–Friday, 09:00–17:00, with quick presets for **Workday 9–5**, **Deep Morning 8–12**, and **Sleep Guard 22–07** (overnight spans supported).
-- **Custom Calm Artwork + Upload Your Own + Live Countdown:** Bundled offline with 4 original serene illustrations (*Misty Mountain Lake*, *Morning Zen Garden*, *Sunlit Pine Forest*, *Rainy Hillside Window*), support for **uploading up to 6 of your own calm photos** (auto-compressed & stored locally), a **View art** toggle to hide the timer card, and a live `You're free in Xh Ym Zs` countdown.
-- **Zero-Scroll Toolbar Popup & 1-Click Site Blocking:** Start an instant **Quick Detox Session** (`25m`, `1h`, `2h`, `4h`, or custom), block the website you're currently on with **1 click (`+ Block <site>`)**, or manage blocked websites right from the first tab (**Schedules & Blocking**).
-- **Blocklist & Allowlist Modes:** Block custom domains/paths (e.g., `reddit.com`, `facebook.com`, `x.com`, `tiktok.com`) or enable Allowlist Mode to block the entire web except essential work sites.
-- **Usage-Based Lockouts:** Set daily time (minutes) or visit limits per domain with 80% warning notifications and automatic lockout until midnight.
-- **Strict Mode ON by Default (Anti-Bypass Protection):** Locks the toolbar Off switch (🔒) and rejects lenient edits during active lockouts while still allowing stricter edits. Choose between:
-  - **Typing Challenge + Cooldown** (cryptographically random string, paste disabled)
-  - **PIN Protection** (6+ characters, salted PBKDF2-SHA256, 5-attempt rate limit)
-  - **Unbreakable** (no early exit until the timer finishes)
-- **Built-in Breaks with Instant Re-Lock:** Configurable capped **Emergency Breaks** and optional **Periodic Breaks** (e.g., 5 min break every 55 min) that automatically pause media and snap back to the calm Focus screen the exact second the break ends.
-- **Automatic Calm Dark Mode & Private Local Stats:** Adapts automatically to Chrome/OS dark mode, with a live 7-day browsing chart and daily domain breakdown stored only in `chrome.storage.local`.
+Most Chrome blockers force you to choose between blunt domain blockers that break YouTube tutorials, feed hiders with no schedules or Strict Mode, or freemium extensions charging **$20–$100/year** to block more than 3–6 sites.
 
----
+### Chrome Extension Comparison (2026)
 
-## How Focus Mode Compares to Lock Me Out & Digital Detox
+| Feature | **Focus Mode (v1.1)** | **BlockSite** | **StayFocusd** | **LeechBlock NG** | **Unhook / News Feed Eradicator** | **Opal / Freedom / one sec** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Price** | **100% Free Forever** | $48–$65/yr (3–6 site free cap) | Free | Free | Free | $20–$100/yr (1–3 rule free cap) |
+| **Open Source & Local-Only Privacy** | **Yes (Zero servers)** | No | Closed source | Yes | Partial | No (Account required) |
+| **Surgical Feed Hiding** *(YT Home/Shorts/Recs, IG, LinkedIn, X)* | **Yes** | No (Whole site) | Basic | No (Whole site) | Yes | Partial |
+| **Unlimited Blocked Sites & Allowlist Mode** | **Yes** | Paid | Yes | Yes | No | Paid |
+| **Recurring + Overnight Schedules + Quick Detox** | **Yes** | Paid | Partial | Yes | No | Paid |
+| **Daily Usage Budgets (Minutes & Opens)** | **Yes** | Paid | Time only | Yes | No | Paid |
+| **Mindful Breathing Pause (“one sec” mode)** | **Yes (Free)** | No | No | Delay only | No | Paid ($20/yr) |
+| **Strict Mode (Typing Challenge / PIN / Unbreakable)** | **All 3 Free** | PIN is Paid | Nuclear only | Yes | No | Paid ("Deep/Locked Mode") |
+| **Calm Offline Art + Custom Photo Upload + Countdown** | **Yes** | Paid redirect | No | No | Text quotes only | Breathing screen |
+| **365-Day Interactive Stats + JSON Backup** | **Yes** | Paid Insights | Basic | Basic | No | Paid |
 
-| Feature | Focus Mode (Chrome) | Lock Me Out (Android) | Digital Detox (Android) |
+### Comparison vs. Android Blockers (Lock Me Out & Digital Detox)
+
+| Feature | **Focus Mode (Chrome)** | **Lock Me Out (Android)** | **Digital Detox (Android)** |
 | :--- | :---: | :---: | :---: |
-| Platform | Desktop Chrome (MV3) | Android | Android |
+| Platform | Desktop Chrome / Edge / Brave (MV3) | Android | Android |
 | Price | **100% Free & Open Source** | Freemium | Free (paid early quit) |
-| Surgical Feed Hiding (YT Home, Shorts, IG Feed) | Yes | No (whole app/site) | No (whole app) |
-| Calm Artwork + Live Countdown Overlay | Yes (4 offline artworks) | No | No |
-| Recurring & Overnight Schedules | Yes | Yes | Yes |
-| On-Demand Timed Detox | Yes | Yes | Yes |
-| Daily Usage Limits (Time & Opens) | Yes | Yes | No |
-| Blocklist & Allowlist Modes | Yes | Yes | Whitelist |
-| Strict Mode (Stricter Edits Only) | Yes (Challenge / PIN / Unbreakable) | Yes (Premium) | Yes |
-| Built-in Emergency & Periodic Breaks | Yes | Yes | Emergency only |
-| Local-Only Privacy (Zero Servers) | Yes | Yes | Yes |
+| Surgical Feed Hiding (Keep YT Search & IG DMs) | **Yes** | No (Whole app/site) | No (Whole app) |
+| Asymmetric Strict Mode (Stricter Edits Allowed) | **Yes** | Yes (Premium) | Yes |
+| Built-in Emergency & Periodic Breaks | **Yes (Instant Re-Lock)** | Yes | Emergency only |
 
 ---
 
-## How to Install in Chrome
+## Key Features
+
+- **Surgical Social & Video Feed Hiding (Work-Friendly):**
+  - **YouTube:** Hide Home feed, Shorts (`/shorts/`, shelves & sidebar tab), Watch-Page Sidebar Recommendations, and Comments — while keeping YouTube Search and tutorial links working.
+  - **Instagram:** Hide Home feed, Reels, and Explore while keeping Direct Messages accessible.
+  - **LinkedIn & X (Twitter):** Hide the algorithmic Home feed while keeping Jobs, Search, and DMs working.
+- **Weekday 9–5 Schedule + One-Click Presets:** Works out of the box Mon–Fri `09:00–17:00`, with 1-click presets for **Workday 9–5**, **Deep Morning 8–12**, and **Sleep Guard 22–07** (overnight spans supported).
+- **Calm Offline Artwork + Upload Your Own + Live Countdown:** Includes 4 original serene illustrations (*Misty Mountain Lake*, *Morning Zen Garden*, *Sunlit Pine Forest*, *Rainy Hillside Window*), local upload for **up to 6 of your own calm photos**, a **View art** breathing toggle, and a live `You're free in Xh Ym Zs` countdown.
+- **Mindful Intention Pause (“one sec” Breathing Mode):** Optional gentle friction mode that displays a calm 8-second breathing orb before opening borderline sites so you break unconscious tab-opening habits.
+- **Zero-Scroll Toolbar Popup & 1-Click `+ Block <site>`:** Launch a **Quick Detox Session** (`25m`, `1h`, `2h`, `4h`, or custom) or block your current website in 1 click.
+- **Usage-Based Daily Lockouts:** Automatically lock any domain until midnight once you hit your daily minutes or site-opens budget (with 80% warning notifications).
+- **Strict Mode ON by Default (Anti-Bypass Protection):** Locks the toolbar Off switch (🔒) and blocks lenient changes during active lockouts while still allowing stricter edits. Choose **Typing Challenge + Cooldown**, **Salted PBKDF2 PIN (6+ chars, rate-limited)**, or **Unbreakable**.
+- **365-Day Focus-Aware Stats & 1-Click JSON Backup:** Tracks time strictly when Chrome is focused and active (never counting unfocused or idle windows), with clickable 7-day / 30-day bar drill-downs and private `.json` Export/Import.
+
+---
+
+## How to Install in Chrome (or Brave / Edge / Arc)
 
 ### Option 1: Chrome Web Store (Recommended — 1 Click)
 
-Install directly from the **[Chrome Web Store](https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg)**, then pin **Focus Mode** to your toolbar and (recommended) enable **Allow in Incognito** under `chrome://extensions` → **Details**.
+1. Install **[Focus Mode on the Chrome Web Store](https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg)**.
+2. Click the puzzle-piece icon in Chrome's toolbar to **pin Focus Mode**.
+3. *(Recommended)* Open `chrome://extensions` → click **Details** on Focus Mode → turn on **Allow in Incognito**.
 
-### Option 2: Manual / Developer Install (From GitHub ZIP)
+### Option 2: Manual Install from GitHub ZIP (No Coding Required)
 
-1. Click the green **Code** button near the top of this GitHub page, then click **Download ZIP**.
-2. Find the downloaded `.zip` file on your computer and **unzip / extract** it (right-click → **Extract All…** on Windows, or double-click on Mac).
-   - *Tip:* Move the unzipped folder somewhere safe (like `Documents/Focus_mode_PC`) so you don't accidentally delete it later.
-3. Open Google Chrome, type `chrome://extensions` into the address bar, and press **Enter**.
-4. Turn on **Developer mode** using the toggle in the top-right corner.
-5. Click **Load unpacked** (top-left) and select the unzipped folder (the one containing `manifest.json`).
-6. *(Recommended)* Click the puzzle-piece icon in Chrome's toolbar to **pin Focus Mode**, then click **Details** on the Focus Mode card in `chrome://extensions` and turn on **Allow in Incognito** so Incognito tabs are also protected.
+1. Click the green **Code** button near the top of this page → **Download ZIP**, then **unzip / extract** it into a permanent folder (e.g., `Documents/Focus_mode_PC`).
+2. Open `chrome://extensions` in Chrome and enable **Developer mode** (top-right).
+3. Click **Load unpacked** (top-left) and select the unzipped folder containing `manifest.json`.
 
 ### Option 3: Using Git
 
@@ -75,29 +77,27 @@ Install directly from the **[Chrome Web Store](https://chrome.google.com/webstor
 git clone https://github.com/arshadthottappali/Focus_mode_PC.git
 ```
 
-Then follow steps 3–6 above and select the cloned `Focus_mode_PC` folder.
-
 ---
 
 ## Frequently Asked Questions (FAQ)
 
-**Is there a free Chrome extension like Lock Me Out or Digital Detox?**
-Yes — Focus Mode brings Lock Me Out's recurring schedules, usage-based daily lockouts, blocklist/allowlist modes, built-in breaks, and Strict Mode together with Digital Detox's one-click timed lock-in sessions for desktop Chrome, completely free and open source.
+**What is the best free alternative to BlockSite, Opal, or Freedom for Chrome?**
+**Focus Mode** provides unlimited blocked websites, recurring & overnight schedules, Allowlist Mode, Mindful Breathing Pause, and Strict Mode (PIN, typing challenge, or unbreakable timer) completely free and open source — without BlockSite's 3–6 site limit or Opal/Freedom's $40–$100/year subscriptions.
 
-**Can I hide YouTube Shorts and the YouTube Home feed during work hours without blocking YouTube Search?**
-Yes. By default during your 9–5 weekday schedule, Focus Mode hides only the YouTube Home feed and Shorts (shelves, sidebar tab, and `/shorts/` pages) while leaving YouTube Search and direct video links working. You can also toggle *Block All of YouTube* if you prefer a full block.
+**Can I block YouTube Shorts and Recommendations while keeping YouTube Search for studying or coding?**
+Yes. Under **Feeds & Sites**, enable *YouTube Home Feed*, *YouTube Shorts*, *YouTube Watch-Page Recommendations*, and *YouTube Comments*. You can search and watch tutorials with zero algorithmic rabbit holes.
 
-**Does Focus Mode collect or send my browsing history anywhere?**
-No. Focus Mode makes zero external network requests. All settings, schedules, PBKDF2 PIN hashes, and usage statistics stay strictly inside Chrome's local storage (`chrome.storage.local`). See [PRIVACY.md](PRIVACY.md).
+**Is there a Chrome extension like Lock Me Out or Digital Detox?**
+Yes — Focus Mode brings Lock Me Out's scheduled and usage-based lockouts, asymmetric Strict Mode, and built-in breaks together with Digital Detox's timed lock-in sessions for desktop Chromium browsers.
 
-**Can I prevent myself from turning Focus Mode off during work?**
-Yes. Enable **Strict Mode** in the dashboard. Once a schedule or Detox is active, the toolbar Off switch is locked and lenient edits are rejected. You can require a 6+ character PIN, a typing challenge + cooldown, or make it Unbreakable until the timer finishes.
+**Does Focus Mode track or upload my browsing history?**
+Never. Focus Mode makes zero external network requests. All settings, PBKDF2 PIN hashes, custom photos, and 365-day usage stats stay 100% on your computer inside `chrome.storage.local` (see [PRIVACY.md](PRIVACY.md)).
 
 ---
 
-## Make Focus Mode Unremovable (Optional Anti-Tamper Setup)
+## Make Focus Mode Unremovable (Optional OS Anti-Tamper Policy)
 
-Chrome does not allow any extension to block its own removal at `chrome://extensions`. If you want **true Lock Me Out / Cold Turkey-level tamper resistance** (so the **Remove** and **Disable** buttons are greyed out in Chrome), you can force-install Focus Mode (`inbkpfijjhgphphmgochpgaelghlkafg`) via Chrome's official Managed Policy:
+Chrome does not allow any extension to block `chrome://extensions` on its own. For **Cold Turkey-level tamper resistance** (greying out the **Remove** and **Disable** buttons in Chrome), force-install Focus Mode (`inbkpfijjhgphphmgochpgaelghlkafg`) using Chrome's official Managed Policy:
 
 * **Windows (PowerShell as Administrator):**
   ```powershell
@@ -112,23 +112,14 @@ Chrome does not allow any extension to block its own removal at `chrome://extens
     ]
   }
   ```
-* **macOS:** Add `ExtensionInstallForcelist` with `inbkpfijjhgphphmgochpgaelghlkafg;https://clients2.google.com/service/update2/crx` to `/Library/Managed Preferences/com.google.Chrome.plist` (or via a `.mobileconfig` profile).
-
-Restart Chrome after applying the policy — Focus Mode's Disable and Remove toggles will be locked. To undo it later, delete the policy entry and restart Chrome.
+* **macOS:** Add `ExtensionInstallForcelist` with `inbkpfijjhgphphmgochpgaelghlkafg;https://clients2.google.com/service/update2/crx` to `/Library/Managed Preferences/com.google.Chrome.plist`.
 
 ---
 
 ## Development, Testing & Packaging
 
-Run the full functional and security test suite:
-
 ```bash
 node --test tests/engine.test.mjs tests/security.test.mjs
-```
-
-Build a clean Chrome Web Store release `.zip` (runs tests first):
-
-```bash
 ./scripts/pack-extension.sh
 ```
 
@@ -138,6 +129,6 @@ See [STORE_LISTING.md](STORE_LISTING.md) for Chrome Web Store listing copy and p
 
 ## Support
 
-Focus Mode is free and open source. If it helps you reclaim your focus, you can optionally support development here:
+Focus Mode is free and open source. If it helps you reclaim your attention, you can optionally support development here:
 
 ☕ [buymeacoffee.com/arshadtp](https://buymeacoffee.com/arshadtp)

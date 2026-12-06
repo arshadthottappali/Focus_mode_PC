@@ -541,6 +541,49 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return;
       }
 
+      case 'IMPORT_BACKUP': {
+        const payload = msg.backup;
+        if (!payload || typeof payload !== 'object' || !payload.settings) {
+          sendResponse({ ok: false, error: 'Invalid Focus Mode backup file.' });
+          return;
+        }
+        const nextSettings = mergeSettings(payload.settings);
+        const check = validateStrictSettingsChange(settings, nextSettings, runtime, now);
+        if (!check.allowed) {
+          sendResponse({ ok: false, error: check.reason, strictLocked: true });
+          return;
+        }
+        await chrome.storage.local.set({ settings: nextSettings });
+
+        // Safely merge historical usageByDate if present (keep max seconds/opens per day/domain)
+        if (payload.runtime && typeof payload.runtime.usageByDate === 'object') {
+          if (!runtime.usageByDate) runtime.usageByDate = {};
+          const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+          for (const [dateKey, dayObj] of Object.entries(payload.runtime.usageByDate)) {
+            if (!dateRe.test(dateKey) || !dayObj || typeof dayObj !== 'object') continue;
+            if (!runtime.usageByDate[dateKey]) runtime.usageByDate[dateKey] = {};
+            for (const [dom, stat] of Object.entries(dayObj)) {
+              const cleanDom = normalizeDomain(dom);
+              if (!cleanDom || !stat || typeof stat !== 'object') continue;
+              const prevStat = runtime.usageByDate[dateKey][cleanDom] || { seconds: 0, opens: 0, warned: false };
+              runtime.usageByDate[dateKey][cleanDom] = {
+                seconds: Math.max(prevStat.seconds || 0, Math.min(86400, Math.floor(Number(stat.seconds) || 0))),
+                opens: Math.max(prevStat.opens || 0, Math.min(10000, Math.floor(Number(stat.opens) || 0))),
+                warned: Boolean(prevStat.warned || stat.warned)
+              };
+            }
+          }
+          if (Number(payload.runtime.completedDetoxCount) > (runtime.completedDetoxCount || 0)) {
+            runtime.completedDetoxCount = Math.floor(Number(payload.runtime.completedDetoxCount));
+          }
+          await saveRuntime(runtime);
+        }
+
+        await updateBadge(nextSettings, runtime);
+        sendResponse({ ok: true, settings: nextSettings, runtime, focusState: getFocusState(nextSettings, runtime, now) });
+        return;
+      }
+
       default:
         sendResponse({ ok: false, error: 'Unknown message type' });
     }

@@ -300,8 +300,19 @@ export function evaluateUrlPolicy(urlStr, settings, runtime, now = new Date()) {
     }
   }
 
-  // 2. If not currently blocking (or on break), allow
+  // 2. If not currently blocking (or on break), check Mindful Intention Pause sites (when masterEnabled)
   if (!state.isBlocking) {
+    if (s.masterEnabled && !state.activeBreak) {
+      const matchedPause = (s.mindfulPauseSites || []).some((p) => urlMatchesPattern(urlStr, p));
+      if (matchedPause) {
+        return {
+          action: 'mindful-pause',
+          pauseSec: Math.max(3, Math.min(30, Number(s.mindfulPauseSec) || 8)),
+          reason: 'Mindful Intention Pause',
+          state
+        };
+      }
+    }
     return { action: 'none', state };
   }
 
@@ -322,7 +333,7 @@ export function evaluateUrlPolicy(urlStr, settings, runtime, now = new Date()) {
     return { action: 'none', state };
   }
 
-  // 4. Blocklist Mode: surgical YouTube / Instagram feed hiding + custom blocked sites
+  // 4. Blocklist Mode: surgical YouTube / Instagram / LinkedIn / X feed hiding + custom blocked sites
   if (domain === 'youtube.com' || domain === 'm.youtube.com') {
     if (s.feeds.youtubeFullSite) {
       return { action: 'block-full', reason: reasonName, endsAt, state };
@@ -345,8 +356,8 @@ export function evaluateUrlPolicy(urlStr, settings, runtime, now = new Date()) {
         state
       };
     }
-    if (s.feeds.youtubeShorts) {
-      return { action: 'hide-shorts-shelf', target: 'youtube-shorts-shelf', reason: reasonName, endsAt, state };
+    if (s.feeds.youtubeShorts || s.feeds.youtubeRecommendations || s.feeds.youtubeComments) {
+      return { action: 'hide-shorts-shelf', target: 'youtube-clean', reason: reasonName, endsAt, state };
     }
     return { action: 'none', state };
   }
@@ -388,10 +399,47 @@ export function evaluateUrlPolicy(urlStr, settings, runtime, now = new Date()) {
     return { action: 'none', state };
   }
 
+  // LinkedIn surgical feed hiding (leaves Jobs, Messaging, Profile working)
+  if (domain === 'linkedin.com' && s.feeds.linkedinFeed) {
+    if (pathname === '/' || pathname === '' || pathname === '/feed' || pathname === '/feed/') {
+      return {
+        action: 'hide-feed',
+        target: 'linkedin-feed',
+        reason: `${reasonName} · LinkedIn Feed`,
+        endsAt,
+        state
+      };
+    }
+  }
+
+  // X / Twitter surgical Home feed hiding (only applies if user removed x.com from full blockedSites or enabled xFeed)
+  if ((domain === 'x.com' || domain === 'twitter.com') && s.feeds.xFeed) {
+    if (pathname === '/' || pathname === '' || pathname === '/home' || pathname === '/home/') {
+      return {
+        action: 'hide-feed',
+        target: 'x-feed',
+        reason: `${reasonName} · X Home Feed`,
+        endsAt,
+        state
+      };
+    }
+  }
+
   // Custom blocked sites
   const matchedBlock = (s.blockedSites || []).some((p) => urlMatchesPattern(urlStr, p));
   if (matchedBlock) {
     return { action: 'block-full', reason: reasonName, endsAt, state };
+  }
+
+  // Mindful Intention Pause sites (also works during active focus for sites not in blockedSites)
+  const matchedPause = (s.mindfulPauseSites || []).some((p) => urlMatchesPattern(urlStr, p));
+  if (matchedPause) {
+    return {
+      action: 'mindful-pause',
+      pauseSec: Math.max(3, Math.min(30, Number(s.mindfulPauseSec) || 8)),
+      reason: 'Mindful Intention Pause',
+      state
+    };
   }
 
   return { action: 'none', state };
@@ -452,6 +500,14 @@ export function validateStrictSettingsChange(oldSettings, newSettings, runtime, 
     const norm = normalizeDomain(site);
     if (norm && !nextBlockedSet.has(norm)) {
       return { allowed: false, reason: `Cannot remove "${norm}" from blocked sites during a strict lockout.` };
+    }
+  }
+
+  const nextPauseSet = new Set((next.mindfulPauseSites || []).map(normalizeDomain));
+  for (const site of prev.mindfulPauseSites || []) {
+    const norm = normalizeDomain(site);
+    if (norm && !nextPauseSet.has(norm) && !nextBlockedSet.has(norm)) {
+      return { allowed: false, reason: `Cannot remove "${norm}" from Mindful Pause sites during a strict lockout.` };
     }
   }
 
@@ -666,6 +722,9 @@ export function mergeSettings(saved) {
   const allowedDomains = Array.isArray(saved.allowedDomains)
     ? saved.allowedDomains.map(normalizeDomain).filter(Boolean).slice(0, 500)
     : [...DEFAULT_SETTINGS.allowedDomains];
+  const mindfulPauseSites = Array.isArray(saved.mindfulPauseSites)
+    ? saved.mindfulPauseSites.map(normalizeDomain).filter(Boolean).slice(0, 200)
+    : [...DEFAULT_SETTINGS.mindfulPauseSites];
   const schedules = Array.isArray(saved.schedules)
     ? saved.schedules.slice(0, 50)
     : structuredClone(DEFAULT_SETTINGS.schedules);
@@ -688,11 +747,13 @@ export function mergeSettings(saved) {
     ...DEFAULT_SETTINGS,
     ...saved,
     blockingMode: saved.blockingMode === 'allowlist' ? 'allowlist' : 'blocklist',
+    mindfulPauseSec: Math.max(3, Math.min(30, Number(saved.mindfulPauseSec) || DEFAULT_SETTINGS.mindfulPauseSec)),
     feeds: { ...DEFAULT_SETTINGS.feeds, ...(saved.feeds || {}) },
     breaks: { ...DEFAULT_SETTINGS.breaks, ...(saved.breaks || {}) },
     strictMode: { ...DEFAULT_SETTINGS.strictMode, ...(saved.strictMode || {}) },
     blockedSites,
     allowedDomains,
+    mindfulPauseSites,
     schedules,
     usageRules,
     customPictures

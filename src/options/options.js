@@ -10,11 +10,15 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const FEED_KEYS = [
   'youtubeHome',
   'youtubeShorts',
+  'youtubeRecommendations',
+  'youtubeComments',
   'youtubeFullSite',
   'instagramFeed',
   'instagramReels',
   'instagramExplore',
-  'instagramFullSite'
+  'instagramFullSite',
+  'linkedinFeed',
+  'xFeed'
 ];
 
 let stateData = null;
@@ -243,6 +247,15 @@ function renderSitesAndFeeds() {
     next.allowedDomains = next.allowedDomains.filter((x) => x !== site);
     saveSettings(next, `Removed ${site}`);
   });
+
+  const pauseSecEl = document.getElementById('mindfulPauseSec');
+  if (pauseSecEl) pauseSecEl.value = String(s.mindfulPauseSec || 8);
+
+  renderTagList('mindfulSitesList', s.mindfulPauseSites || [], (site) => {
+    const next = structuredClone(stateData.settings);
+    next.mindfulPauseSites = (next.mindfulPauseSites || []).filter((x) => x !== site);
+    saveSettings(next, `Removed ${site}`);
+  });
 }
 
 function renderTagList(elementId, list, onRemove) {
@@ -312,6 +325,30 @@ document.getElementById('addAllowedSiteBtn').addEventListener('click', () => {
     input.value = '';
     saveSettings(next, `Allowed ${norm}`);
   }
+});
+
+function addMindfulSite() {
+  const input = document.getElementById('newMindfulSite');
+  const norm = normalizeDomain(input.value);
+  if (!norm || !stateData) return;
+  const next = structuredClone(stateData.settings);
+  next.mindfulPauseSites = next.mindfulPauseSites || [];
+  if (!next.mindfulPauseSites.includes(norm)) {
+    next.mindfulPauseSites.push(norm);
+    input.value = '';
+    saveSettings(next, `Added Mindful Pause for ${norm}`);
+  }
+}
+
+document.getElementById('addMindfulSiteBtn').addEventListener('click', addMindfulSite);
+document.getElementById('newMindfulSite').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') addMindfulSite();
+});
+document.getElementById('mindfulPauseSec').addEventListener('change', (e) => {
+  if (!stateData) return;
+  const next = structuredClone(stateData.settings);
+  next.mindfulPauseSec = Math.max(3, Math.min(30, Number(e.target.value) || 8));
+  saveSettings(next, 'Mindful pause duration updated');
 });
 
 function renderUsageRules() {
@@ -763,6 +800,61 @@ function renderStats() {
     table.appendChild(row);
   });
 }
+
+// 1-Click Private Local Backup (Export & Import .json)
+document.getElementById('exportBackupBtn').addEventListener('click', async () => {
+  const res = await send({ type: 'GET_STATE' });
+  if (!res.ok) {
+    showToast('Could not read data for export.', true);
+    return;
+  }
+  const backup = {
+    app: 'Focus Mode Chrome Extension',
+    version: '1.1.0',
+    exportedAt: new Date().toISOString(),
+    settings: res.settings,
+    runtime: {
+      usageByDate: res.runtime?.usageByDate || {},
+      completedDetoxCount: res.runtime?.completedDetoxCount || 0
+    }
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `focus-mode-backup-${getDateKey()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  showToast('Backup exported');
+});
+
+document.getElementById('importBackupBtn').addEventListener('click', () => {
+  document.getElementById('importBackupInput').click();
+});
+
+document.getElementById('importBackupInput').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (file.size > 8 * 1024 * 1024) {
+    showToast('Backup file is too large.', true);
+    return;
+  }
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const res = await send({ type: 'IMPORT_BACKUP', backup: parsed });
+    if (!res.ok) {
+      showToast(res.error || 'Could not import backup.', true);
+      return;
+    }
+    stateData = { ...stateData, settings: res.settings, runtime: res.runtime, focusState: res.focusState };
+    renderAll();
+    showToast('Backup imported successfully');
+  } catch {
+    showToast('Invalid JSON backup file.', true);
+  }
+});
 
 function renderAll() {
   renderSidebar();

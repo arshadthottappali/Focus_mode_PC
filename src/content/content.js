@@ -36,10 +36,21 @@
     });
   }
 
+  const pausedPassUntilByHost = {};
+
   function clearClasses() {
     const root = document.documentElement;
     if (!root) return;
-    root.classList.remove('fm-hide-yt-shorts', 'fm-hide-yt-home', 'fm-hide-ig-feed', 'fm-lock-full');
+    root.classList.remove(
+      'fm-hide-yt-shorts',
+      'fm-hide-yt-home',
+      'fm-hide-yt-recs',
+      'fm-hide-yt-comments',
+      'fm-hide-ig-feed',
+      'fm-hide-li-feed',
+      'fm-hide-x-feed',
+      'fm-lock-full'
+    );
   }
 
   function removeOverlay() {
@@ -55,6 +66,8 @@
     const isFull = policy.action === 'block-full';
     const isYtHome = policy.target === 'youtube-home';
     const isIgFeed = policy.target === 'instagram-feed';
+    const isLiFeed = policy.target === 'linkedin-feed';
+    const isXFeed = policy.target === 'x-feed';
 
     let host = document.getElementById(OVERLAY_ID);
     if (!host) {
@@ -78,13 +91,17 @@
     const emergencyDur = Number(settings?.breaks?.emergencyDurationMin) || 5;
     const emergencyRem = Number(policy.state?.emergencyRemaining) || 0;
 
-    // Position offset: keep YouTube search bar visible on YT Home, keep IG left nav visible on IG Feed
+    // Position offset: keep search/DMs/Jobs navigation accessible on surgical feed hides
     let topOffset = '0px';
     let leftOffset = '0px';
     if (!isFull && isYtHome) {
       topOffset = '56px';
+    } else if (!isFull && isLiFeed) {
+      topOffset = '53px';
     } else if (!isFull && isIgFeed) {
       leftOffset = window.innerWidth >= 1264 ? '245px' : window.innerWidth >= 768 ? '72px' : '0px';
+    } else if (!isFull && isXFeed) {
+      leftOffset = window.innerWidth >= 1280 ? '275px' : window.innerWidth >= 688 ? '88px' : '0px';
     }
 
     shadow.innerHTML = `
@@ -320,6 +337,174 @@
     }
   }
 
+  function mountMindfulPauseOverlay(policy, calmPicture) {
+    let host = document.getElementById(OVERLAY_ID);
+    if (!host) {
+      host = document.createElement('div');
+      host.id = OVERLAY_ID;
+      const targetParent = document.documentElement || document.body;
+      if (!targetParent) return;
+      targetParent.appendChild(host);
+    }
+
+    const shadow = host.shadowRoot || host.attachShadow({ mode: 'open' });
+    const imgUrl =
+      typeof calmPicture?.dataUrl === 'string' && calmPicture.dataUrl.startsWith('data:image/')
+        ? calmPicture.dataUrl
+        : chrome.runtime.getURL(calmPicture.path);
+    const totalSec = Math.max(3, Math.min(30, Number(policy.pauseSec) || 8));
+
+    shadow.innerHTML = `
+      <style>
+        :host {
+          all: initial;
+          position: fixed;
+          inset: 0;
+          z-index: 2147483640;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+          color: #f7f5f0;
+          background: #18231f;
+        }
+        .backdrop {
+          position: absolute;
+          inset: 0;
+          background-size: cover;
+          background-position: center;
+          filter: brightness(0.68) saturate(0.92);
+        }
+        .scrim {
+          position: absolute;
+          inset: 0;
+          background: radial-gradient(circle at center, rgba(16, 26, 22, 0.42), rgba(12, 20, 17, 0.8));
+        }
+        .card {
+          position: relative;
+          z-index: 2;
+          max-width: 460px;
+          width: calc(100% - 40px);
+          padding: 36px 32px;
+          border-radius: 22px;
+          background: rgba(18, 30, 26, 0.68);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+          border: 1px solid rgba(244, 241, 234, 0.18);
+          text-align: center;
+          box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+        }
+        .breath-orb {
+          width: 82px;
+          height: 82px;
+          margin: 0 auto 20px auto;
+          border-radius: 50%;
+          background: radial-gradient(circle, rgba(134, 212, 168, 0.65) 0%, rgba(76, 154, 123, 0.18) 70%);
+          border: 1.5px solid rgba(167, 232, 195, 0.55);
+          animation: fmBreathe 4s ease-in-out infinite;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 22px;
+          font-weight: 700;
+          font-variant-numeric: tabular-nums;
+        }
+        @keyframes fmBreathe {
+          0%, 100% { transform: scale(0.86); opacity: 0.78; }
+          50% { transform: scale(1.16); opacity: 1; }
+        }
+        h2 {
+          margin: 0 0 8px 0;
+          font-size: 21px;
+          font-weight: 700;
+        }
+        p {
+          margin: 0 0 24px 0;
+          font-size: 14px;
+          color: rgba(226, 238, 232, 0.85);
+          line-height: 1.5;
+        }
+        .actions {
+          display: flex;
+          gap: 10px;
+          justify-content: center;
+          flex-wrap: wrap;
+        }
+        button {
+          cursor: pointer;
+          border: none;
+          border-radius: 10px;
+          padding: 10px 18px;
+          font-size: 13px;
+          font-weight: 600;
+          font-family: inherit;
+        }
+        .btn-leave {
+          background: #4c9a7b;
+          color: #ffffff;
+        }
+        .btn-continue {
+          background: rgba(244, 241, 234, 0.14);
+          color: #f7f5f0;
+          border: 1px solid rgba(244, 241, 234, 0.24);
+        }
+        .btn-continue:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+        }
+      </style>
+      <div class="backdrop" id="fm-pause-bg"></div>
+      <div class="scrim"></div>
+      <div class="card">
+        <div class="breath-orb" id="fm-pause-sec">${totalSec}</div>
+        <h2>Take one calm breath</h2>
+        <p id="fm-pause-host"></p>
+        <div class="actions">
+          <button type="button" class="btn-leave" id="fm-pause-leave">Close / Go Back</button>
+          <button type="button" class="btn-continue" id="fm-pause-continue" disabled>Wait ${totalSec}s…</button>
+        </div>
+      </div>
+    `;
+
+    shadow.getElementById('fm-pause-bg').style.backgroundImage = `url("${imgUrl}")`;
+    shadow.getElementById('fm-pause-host').textContent =
+      `Are you opening ${location.hostname.replace(/^www\./, '')} intentionally right now?`;
+
+    const secEl = shadow.getElementById('fm-pause-sec');
+    const contBtn = shadow.getElementById('fm-pause-continue');
+    let left = totalSec;
+
+    if (countdownInterval) clearInterval(countdownInterval);
+    countdownInterval = setInterval(() => {
+      left = Math.max(0, left - 1);
+      secEl.textContent = left > 0 ? String(left) : '✓';
+      if (left > 0) {
+        contBtn.textContent = `Wait ${left}s…`;
+      } else {
+        contBtn.disabled = false;
+        contBtn.textContent = 'Continue intentionally (10m)';
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+    }, 1000);
+
+    shadow.getElementById('fm-pause-leave').addEventListener('click', () => {
+      if (history.length > 1) {
+        history.back();
+      } else {
+        location.href = 'about:blank';
+      }
+    });
+
+    contBtn.addEventListener('click', () => {
+      if (left > 0) return;
+      // Grant a 10-minute intentional pass for this tab/hostname
+      pausedPassUntilByHost[location.hostname] = Date.now() + 10 * 60 * 1000;
+      clearClasses();
+      removeOverlay();
+    });
+  }
+
   let breakEndTimeout = null;
   let lastReevalAt = Date.now();
 
@@ -345,8 +530,34 @@
     }
 
     const root = document.documentElement;
-    if (settings?.feeds?.youtubeShorts && (location.hostname.includes('youtube.com'))) {
-      root.classList.add('fm-hide-yt-shorts');
+
+    if (policy.action === 'mindful-pause') {
+      const passUntil = pausedPassUntilByHost[location.hostname] || 0;
+      if (passUntil > Date.now()) {
+        removeOverlay();
+        return;
+      }
+      // Don't reset an already-running breathing countdown on the same page
+      if (document.getElementById(OVERLAY_ID)?.dataset?.mode === 'pause') {
+        root.classList.add('fm-lock-full');
+        pauseAllMedia();
+        return;
+      }
+      root.classList.add('fm-lock-full');
+      pauseAllMedia();
+      mountMindfulPauseOverlay(policy, calmPicture);
+      const hostEl = document.getElementById(OVERLAY_ID);
+      if (hostEl) hostEl.dataset.mode = 'pause';
+      return;
+    }
+
+    const existingHost = document.getElementById(OVERLAY_ID);
+    if (existingHost) existingHost.dataset.mode = 'block';
+
+    if (location.hostname.includes('youtube.com')) {
+      if (settings?.feeds?.youtubeShorts) root.classList.add('fm-hide-yt-shorts');
+      if (settings?.feeds?.youtubeRecommendations) root.classList.add('fm-hide-yt-recs');
+      if (settings?.feeds?.youtubeComments) root.classList.add('fm-hide-yt-comments');
     }
 
     if (policy.action === 'hide-shorts-shelf') {
@@ -359,6 +570,10 @@
         root.classList.add('fm-hide-yt-home');
       } else if (policy.target === 'instagram-feed') {
         root.classList.add('fm-hide-ig-feed');
+      } else if (policy.target === 'linkedin-feed') {
+        root.classList.add('fm-hide-li-feed');
+      } else if (policy.target === 'x-feed') {
+        root.classList.add('fm-hide-x-feed');
       }
       pauseAllMedia();
       mountOverlay(policy, calmPicture, settings);

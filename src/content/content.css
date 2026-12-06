@@ -22,8 +22,37 @@ html.fm-hide-yt-home ytd-two-column-browse-results-renderer[page-subtype="home"]
   overflow: hidden !important;
 }
 
+/* Hide YouTube watch-page sidebar & endscreen recommendations */
+html.fm-hide-yt-recs #related,
+html.fm-hide-yt-recs ytd-watch-next-secondary-results-renderer,
+html.fm-hide-yt-recs .ytp-ce-element,
+html.fm-hide-yt-recs .ytp-endscreen-content {
+  display: none !important;
+}
+
+/* Hide YouTube comments */
+html.fm-hide-yt-comments ytd-comments,
+html.fm-hide-yt-comments #comments {
+  display: none !important;
+}
+
 /* Hide Instagram Home feed */
 html.fm-hide-ig-feed main[role="main"] {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Hide LinkedIn Home feed while keeping top nav / Messaging / Jobs usable */
+html.fm-hide-li-feed main.scaffold-layout__main,
+html.fm-hide-li-feed div.scaffold-finite-scroll {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Hide X / Twitter Home timeline while keeping left nav / Search / DMs usable */
+html.fm-hide-x-feed main[role="main"] [data-testid="primaryColumn"] {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;

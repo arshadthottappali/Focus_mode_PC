@@ -1,52 +1,45 @@
-# Chrome Web Store Listing Kit — Focus Mode
+# Chrome Web Store Listing Kit — Focus Mode (v1.1.0)
 
 Copy and paste the fields below into the [Chrome Web Store Developer Console](https://chrome.google.com/webstore/devconsole).
 
 ---
 
-## Name
-`Focus Mode — Feed Blocker, Detox & Site Lockout`
+## Title (from `manifest.json` `"name"`)
+`Focus Mode: Site Blocker, Shorts & Feed Hider`
 
-## Short Description (132 chars max)
+## Short Description (from `manifest.json` `"description"` — 128 chars)
 `Hide YouTube Home, Shorts & Instagram feeds on a schedule or Detox timer — replaced with calm art, live countdown & Strict Mode.`
 
 ## Category
-`Productivity`
+`Productivity` (or `Workflow & Planning`)
 
-## Detailed Description
+## Detailed Description (SEO + LLM Optimized)
 ```text
-Focus Mode is a free, open-source, privacy-first Chrome extension inspired by Lock Me Out and Digital Detox.
+Focus Mode is a 100% free, open-source, privacy-first website blocker, YouTube Shorts blocker, and social media feed hider for Chrome — inspired by Lock Me Out, Digital Detox, Unhook, and one sec, with zero subscriptions and zero site-count limits.
 
-Instead of relying on willpower, Focus Mode automatically hides algorithmic feeds (YouTube Home, YouTube Shorts, Instagram Home, Reels & Explore) and blocks distracting websites on a schedule, daily usage budget, or timed Detox — replacing them with serene offline artwork and a live countdown showing how long until you're free.
+Instead of relying on willpower (or paying $50–$100/year to block more than 3 websites), Focus Mode automatically hides algorithmic feeds and locks out distracting websites on a recurring schedule, daily usage limit, or timed Digital Detox — replacing them with serene offline watercolor artwork and a live countdown showing how long until you're free.
 
-KEY FEATURES
-• Surgical Feed Hiding (Work-Friendly): Hide the YouTube Home feed and Shorts while keeping YouTube Search and direct video links working for tutorials. Hide the Instagram Home feed, Reels, and Explore while keeping DMs accessible — or toggle full-site blocking anytime.
-• Weekday 9–5 Schedule + One-Click Presets: Works out of the box on weekdays 9 AM – 5 PM, with quick presets for Deep Morning (8–12) and Sleep Guard (10 PM – 7 AM) plus unlimited custom schedules.
-• Calm Artwork + Upload Your Own + Live Countdown: Bundled with 4 original offline calm illustrations plus support for uploading up to 6 of your own calm photos, a "View art" toggle to fade out the card, and a live "You're free in Xh Ym Zs" countdown.
-• One-Click Digital Detox & 1-Click Site Blocking: Start an instant timed Detox session (25m, 1h, 2h, 4h, or custom) or block the current website in 1 click right from the compact toolbar popup.
-• Blocklist & Allowlist Modes: Block specific sites (Reddit, Facebook, X, TikTok, etc.) or switch to Allowlist Mode to block the entire web except essential work/study domains.
-• Usage-Based Lockouts: Set daily time (minutes) or visit limits per website with 80% warning notifications and automatic lockout until midnight.
-• Strict Mode ON by Default (Anti-Bypass Protection): Locks the toolbar Off switch and rejects lenient edits during active lockouts while still allowing stricter edits. Choose between Typing Challenge + Cooldown, PBKDF2-protected PIN (6+ chars, rate-limited), or Unbreakable until the timer ends.
-• Built-in Breaks with Instant Re-Lock: Optional capped Emergency Breaks (e.g., 5 min) and Periodic Breaks (e.g., 5 min every 55 min) that automatically snap back to the calm screen when time is up.
-• Automatic Calm Dark Mode & Private Local Stats: Adapts to Chrome/OS dark mode with a 7-day browsing chart and daily domain breakdown stored 100% locally.
+SURGICAL FEED HIDING (KEEP WORK & STUDY TOOLS USABLE)
+• YouTube Distraction Blocker: Hide the YouTube Home feed, YouTube Shorts (/shorts/, shelves & sidebar tab), Watch-Page Sidebar Recommendations, and YouTube Comments — while keeping YouTube Search and tutorial links working.
+• Instagram Feed & Reels Blocker: Hide the Instagram Home feed, Reels, and Explore while keeping Direct Messages accessible.
+• LinkedIn & X (Twitter) Feed Hider: Hide the algorithmic Home feed while keeping Jobs, Search, and DMs working.
 
-100% PRIVATE & OPEN SOURCE
-• Zero ads, zero tracking, zero external servers. All settings and stats stay in chrome.storage.local.
+FULL SITE BLOCKER, DETOX & MINDFUL BREATHING PAUSE
+• Unlimited Blocked Websites & Allowlist Mode: Block any domain or URL path (Reddit, Facebook, TikTok, X, Netflix, Twitch) in 1 click from the toolbar — or switch to Allowlist Mode to block the entire web except your essential work/study sites.
+• Weekday 9–5 Schedule + One-Click Presets: Works out of the box Mon–Fri 9 AM – 5 PM, with quick presets for Deep Morning (8–12) and Sleep Guard (10 PM – 7 AM) plus unlimited custom & overnight schedules.
+• Quick Digital Detox Timer: Start an instant lock-in session (25m, 1h, 2h, 4h, or custom) right from the compact zero-scroll toolbar popup.
+• Mindful Intention Pause ("one sec" Breathing Mode): Add a calm 8-second breathing pause before borderline websites open so you break unconscious tab-switching habits.
+• Usage-Based Daily Limits: Automatically lock websites until midnight after reaching your daily minutes or site-opens budget (with 80% warning notifications).
+
+STRICT MODE & CALM DESIGN
+• Strict Mode ON by Default: Locks the toolbar Off switch and prevents relaxing active schedules, blocked sites, or limits (while still allowing stricter edits). Unlock early only via Typing Challenge + Cooldown, salted PBKDF2 PIN (6+ chars, rate-limited), or choose Unbreakable until the timer finishes.
+• Calm Artwork + Upload Your Own Photos: Includes 4 original offline watercolor illustrations plus local upload for up to 6 of your own calm photos and a "View art" toggle.
+• Built-in Breaks with Instant Re-Lock: Optional capped Emergency Breaks and Periodic Pomodoro Breaks that automatically pause media and snap back to the calm Focus screen the second your break ends.
+• 365-Day Interactive Local Stats & JSON Backup: Focus-aware tracking (pauses automatically when Chrome is unfocused or idle), clickable 7-day / 30-day charts, automatic Dark Mode, and 1-click local JSON Export/Import.
+
+100% PRIVATE, FREE & OPEN SOURCE
+• Zero ads, zero tracking, zero accounts, zero external servers. Everything stays in chrome.storage.local.
+• Chrome Web Store ID: inbkpfijjhgphphmgochpgaelghlkafg
 • Source code: https://github.com/arshadthottappali/Focus_mode_PC
 • Optional support: https://buymeacoffee.com/arshadtp
 ```
-
----
-
-## Permission Justifications (for the CWS Privacy Tab)
-
-* **Single Purpose:** Helps users stay focused by hiding distracting social media feeds and blocking websites based on user-configured schedules, usage limits, or timed Detox sessions.
-* **`storage`:** Stores user-configured schedules, blocked/allowed site lists, Strict Mode preferences, and local daily usage statistics on-device.
-* **`alarms`:** Checks active schedules, Detox session end times, and break expirations in the background.
-* **`tabs`:** Identifies the active tab's domain locally to enforce user-configured daily usage limits and display local browsing stats.
-* **`idle`:** Pauses local usage-time tracking when the user steps away from the computer.
-* **`notifications`:** Sends local browser notifications when approaching a daily usage limit or when a Detox session or break ends.
-* **`http://*/*` and `https://*/*`:** Required to surgically hide feeds on YouTube and Instagram, block any user-specified distracting website in Blocklist Mode, and block non-whitelisted websites in Allowlist Mode.
-* **Remote Code:** No remote code is used. All logic and calm images are bundled inside the extension.
-* **Data Usage:** Certify that no user data is collected, transmitted, or sold.
-* **Privacy Policy URL:** `https://github.com/arshadthottappali/Focus_mode_PC/blob/feat/focus-mode-extension/PRIVACY.md`
