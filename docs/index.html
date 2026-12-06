@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGCL54ZQ"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus Mode — Free Chrome Extension for Site Blocking, YouTube Shorts &amp; Social Feeds</title>
+  <meta name="description" content="Free, open-source, zero-tracking Chrome extension that hides YouTube Home, Shorts, Recommendations &amp; Instagram/LinkedIn/X feeds on a 9–5 schedule or Detox timer — replaced with calm art, live countdown &amp; Strict Mode." />
+  <link rel="canonical" href="https://arshadthottappali.github.io/Focus_mode_PC/" />
+  <link rel="icon" type="image/png" href="assets/icon-128.png" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Focus Mode — Calm Site Blocker, Shorts &amp; Feed Hider for Chrome" />
+  <meta property="og:description" content="100% free, open-source alternative to BlockSite, StayFocusd &amp; Opal. Hide distracting feeds, keep work tools usable, and lock in with Strict Mode." />
+  <meta property="og:url" content="https://arshadthottappali.github.io/Focus_mode_PC/" />
+  <meta property="og:image" content="https://arshadthottappali.github.io/Focus_mode_PC/assets/misty-lake.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="index.css" />
+
+  <!-- JSON-LD Structured Data for Google Search & LLM/GEO Indexing -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Focus Mode: Site Blocker, Shorts & Feed Hider",
+        "operatingSystem": "Chrome, Brave, Edge, Arc (Desktop)",
+        "applicationCategory": "BrowserApplication",
+        "applicationSubCategory": "Productivity",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "downloadUrl": "https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg",
+        "codeRepository": "https://github.com/arshadthottappali/Focus_mode_PC",
+        "description": "Free, open-source, local-only Chrome extension that hides YouTube Home, YouTube Shorts, Instagram/LinkedIn/X feeds and blocks distracting websites on recurring schedules, daily usage budgets, or timed Detox sessions with Strict Mode."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is the best free Chrome extension alternative to BlockSite, StayFocusd, or Opal?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Focus Mode is 100% free and open source with unlimited blocked websites, recurring and overnight schedules, Allowlist Mode, Mindful Breathing Pause, and Strict Mode (PIN, typing challenge, or unbreakable timer) — with zero subscriptions or cloud accounts."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I block YouTube Shorts and the Home feed while keeping YouTube Search working for tutorials?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Focus Mode surgically hides YouTube Home, Shorts, Watch-Page Recommendations, and Comments while leaving YouTube Search and direct tutorial video links usable."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Focus Mode collect or share browsing data?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Focus Mode makes zero external network requests inside the extension. All schedules, PIN hashes, custom photos, and 365-day usage stats remain locally in chrome.storage.local."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a href="#top" class="brand" id="nav-brand">
+        <img src="assets/icon-128.png" alt="Focus Mode icon" />
+        <span>Focus Mode</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features" id="nav-features">Features</a>
+        <a href="#compare" id="nav-compare">Compare</a>
+        <a href="#faq" id="nav-faq">FAQ</a>
+        <a href="privacy.html" id="nav-privacy">Privacy</a>
+      </nav>
+      <a
+        href="https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg"
+        class="btn btn-primary btn-sm"
+        id="header-install-btn"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Add to Chrome — Free
+      </a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <h1>Replace algorithmic feeds with quiet space until your work is done.</h1>
+        <p class="hero-lead">
+          A 100% free, open-source Chrome extension that hides YouTube Home, Shorts &amp; Instagram feeds on a 9–5 schedule, daily budget, or timed Detox — while keeping search and messages usable.
+        </p>
+        <div class="hero-cta">
+          <a
+            href="https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg"
+            class="btn btn-primary"
+            id="hero-install-btn"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Install from Chrome Web Store
+          </a>
+          <a
+            href="https://github.com/arshadthottappali/Focus_mode_PC"
+            class="btn btn-secondary"
+            id="hero-github-btn"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View Open-Source Code
+          </a>
+        </div>
+        <div class="hero-meta">
+          Zero ads · Zero accounts · Unlimited sites · Strict Mode included
+        </div>
+
+        <!-- Interactive Live Preview -->
+        <div class="stage-wrap">
+          <div class="stage-controls" role="tablist" aria-label="Preview calm scenes">
+            <button type="button" class="scene-btn active" id="scene-lake" data-img="assets/misty-lake.jpg" data-name="Misty Mountain Lake" data-quote="Still water reflects the sky clearly.">Misty Lake</button>
+            <button type="button" class="scene-btn" id="scene-zen" data-img="assets/zen-garden.jpg" data-name="Morning Zen Garden" data-quote="Attention is the rarest and purest form of generosity.">Zen Garden</button>
+            <button type="button" class="scene-btn" id="scene-pine" data-img="assets/pine-forest.jpg" data-name="Sunlit Pine Forest" data-quote="Do one thing slowly and well.">Pine Forest</button>
+            <button type="button" class="scene-btn" id="scene-rain" data-img="assets/rainy-window.jpg" data-name="Rainy Hillside Window" data-quote="Your focus belongs to the life you are building.">Rainy Window</button>
+          </div>
+
+          <div class="browser-stage">
+            <div class="browser-chrome">
+              <div class="browser-dots"><span></span><span></span><span></span></div>
+              <div class="browser-url">youtube.com — Workday Focus (09:00–17:00)</div>
+              <div>🔒 Strict ON</div>
+            </div>
+            <div class="stage-viewport">
+              <div class="stage-bg" id="previewBg"></div>
+              <div class="stage-scrim"></div>
+              <div class="stage-card" id="previewCard">
+                <div class="stage-eyebrow">Workday Focus · YouTube Home</div>
+                <div>You're free in</div>
+                <div class="stage-timer" id="previewTimer">2h 41m 18s</div>
+                <div style="font-size: 13px; opacity: 0.8;">Ends at 5:00 PM · Search bar stays usable</div>
+                <p class="stage-quote" id="previewQuote">“Still water reflects the sky clearly.”</p>
+              </div>
+              <button type="button" class="stage-art-btn" id="previewArtToggle">View art</button>
+              <div class="stage-caption" id="previewCaption">Misty Mountain Lake · Focus Mode</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-header">
+          <h2>Built for real self-control, not subscription upsells.</h2>
+          <p>Everything other focus extensions lock behind a $50–$100/year paywall is free, local, and auditable.</p>
+        </div>
+
+        <div class="pillars">
+          <article class="pillar">
+            <h3>Surgical Feed Hiding</h3>
+            <p>Hide YouTube Home, Shorts, Watch-Page Recommendations &amp; Comments, plus Instagram, LinkedIn, and X feeds — without breaking YouTube tutorials, Jobs, or DMs.</p>
+          </article>
+          <article class="pillar">
+            <h3>Asymmetric Strict Mode</h3>
+            <p>Inspired by Lock Me Out: once a schedule or Detox starts, the Off switch locks. Tightening rules is always allowed; relaxing them requires a typing challenge, PBKDF2 PIN, or waiting out the timer.</p>
+          </article>
+          <article class="pillar">
+            <h3>Schedules, Budgets &amp; Detox</h3>
+            <p>Combine weekday 9–5 schedules, overnight Sleep Guard windows, daily minute/visit budgets, and 1-click Quick Detox timers from a zero-scroll popup.</p>
+          </article>
+          <article class="pillar">
+            <h3>Mindful Breathing Pause</h3>
+            <p>For borderline websites, add a calm 8-second breathing orb before the page opens so you break unconscious tab-switching habits without a full ban.</p>
+          </article>
+          <article class="pillar">
+            <h3>Your Own Calm Artwork</h3>
+            <p>Ships offline with 4 original watercolor landscapes, plus private local upload for up to 6 of your own calm photos and a quiet “View art” toggle.</p>
+          </article>
+          <article class="pillar">
+            <h3>365-Day Focus-Aware Stats</h3>
+            <p>Tracks active browsing strictly when Chrome is focused and not idle, with clickable 7-day / 30-day charts and 1-click local JSON backup.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="compare">
+      <div class="container">
+        <div class="section-header">
+          <h2>How Focus Mode compares on the Chrome Web Store</h2>
+          <p>One lightweight offline extension instead of juggling three separate blockers or paying yearly subscriptions.</p>
+        </div>
+
+        <div class="table-scroll">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th class="highlight">Focus Mode</th>
+                <th>BlockSite</th>
+                <th>StayFocusd</th>
+                <th>Unhook / NFE</th>
+                <th>Opal / Freedom</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Price</td>
+                <td class="highlight">100% Free</td>
+                <td>$48–$65/yr (3–6 free)</td>
+                <td>Free</td>
+                <td>Free</td>
+                <td>$40–$100/yr</td>
+              </tr>
+              <tr>
+                <td>Open source &amp; zero cloud account</td>
+                <td class="highlight">Yes</td>
+                <td>No</td>
+                <td>No</td>
+                <td>Partial</td>
+                <td>No</td>
+              </tr>
+              <tr>
+                <td>Surgical feeds (YT Home/Shorts/Recs, IG, LinkedIn, X)</td>
+                <td class="highlight">Yes</td>
+                <td>No</td>
+                <td>Basic</td>
+                <td>Yes</td>
+                <td>Partial</td>
+              </tr>
+              <tr>
+                <td>Unlimited blocked sites &amp; Allowlist Mode</td>
+                <td class="highlight">Yes</td>
+                <td>Paid</td>
+                <td>Yes</td>
+                <td>No</td>
+                <td>Paid</td>
+              </tr>
+              <tr>
+                <td>Schedules + Overnight + Quick Detox</td>
+                <td class="highlight">Yes</td>
+                <td>Paid</td>
+                <td>Partial</td>
+                <td>No</td>
+                <td>Paid</td>
+              </tr>
+              <tr>
+                <td>Strict Mode (Challenge / PIN / Unbreakable)</td>
+                <td class="highlight">All 3 Free</td>
+                <td>Paid PIN</td>
+                <td>Nuclear only</td>
+                <td>No</td>
+                <td>Paid</td>
+              </tr>
+              <tr>
+                <td>Mindful Breathing Pause (“one sec” style)</td>
+                <td class="highlight">Yes (Free)</td>
+                <td>No</td>
+                <td>No</td>
+                <td>No</td>
+                <td>Paid</td>
+              </tr>
+              <tr>
+                <td>Calm art + custom photo upload + live countdown</td>
+                <td class="highlight">Yes</td>
+                <td>Paid</td>
+                <td>No</td>
+                <td>Quotes only</td>
+                <td>No</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-header">
+          <h2>Frequently asked questions</h2>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item">
+            <h3>Can I watch coding or study tutorials on YouTube during 9–5?</h3>
+            <p>Yes. By default Focus Mode hides the YouTube Home feed and Shorts while leaving the YouTube Search bar and direct video links working. You can also hide Watch-Page Recommendations and Comments so you never fall down a sidebar rabbit hole.</p>
+          </div>
+          <div class="faq-item">
+            <h3>Does any browsing history ever leave my computer?</h3>
+            <p>Never. Focus Mode makes zero external network requests inside the extension. All schedules, salted PBKDF2 PIN hashes, custom photos, and 365-day usage stats stay strictly in <code>chrome.storage.local</code>.</p>
+          </div>
+          <div class="faq-item">
+            <h3>What stops me from just toggling it off when tempted?</h3>
+            <p>Strict Mode is enabled by default. Once a schedule or Detox session is running, the toolbar Off switch locks and lenient setting changes are rejected until you complete a 36-character typing challenge + cooldown, enter a friend-held PIN, or wait for the timer to finish.</p>
+          </div>
+          <div class="faq-item">
+            <h3>Can I make the extension completely unremovable in Chrome?</h3>
+            <p>Yes. Because Focus Mode is published on the Chrome Web Store (<code>inbkpfijjhgphphmgochpgaelghlkafg</code>), you can apply Chrome's official <code>ExtensionInstallForcelist</code> policy on Windows, macOS, or Linux — documented step-by-step in our GitHub README.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>Focus Mode — Free &amp; Open-Source Chrome Extension</div>
+      <div class="footer-links">
+        <a href="https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg" id="footer-store-link" target="_blank" rel="noopener noreferrer">Chrome Web Store</a>
+        <a href="https://github.com/arshadthottappali/Focus_mode_PC" id="footer-github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="privacy.html" id="footer-privacy-link">Privacy Policy</a>
+        <a href="llms.txt" id="footer-llms-link">llms.txt</a>
+        <a href="https://buymeacoffee.com/arshadtp" id="footer-coffee-link" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const bg = document.getElementById('previewBg');
+      const quote = document.getElementById('previewQuote');
+      const caption = document.getElementById('previewCaption');
+      const card = document.getElementById('previewCard');
+      const artBtn = document.getElementById('previewArtToggle');
+      const timerEl = document.getElementById('previewTimer');
+
+      document.querySelectorAll('.scene-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.scene-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          bg.style.backgroundImage = `url("${btn.dataset.img}")`;
+          quote.textContent = `“${btn.dataset.quote}”`;
+          caption.textContent = `${btn.dataset.name} · Focus Mode`;
+        });
+      });
+
+      artBtn.addEventListener('click', () => {
+        const hidden = card.classList.toggle('hidden-art');
+        artBtn.textContent = hidden ? 'Show timer' : 'View art';
+      });
+
+      let demoSeconds = 2 * 3600 + 41 * 60 + 18;
+      setInterval(() => {
+        demoSeconds = demoSeconds > 60 ? demoSeconds - 1 : 2 * 3600 + 41 * 60 + 18;
+        const h = Math.floor(demoSeconds / 3600);
+        const m = Math.floor((demoSeconds % 3600) / 60);
+        const s = demoSeconds % 60;
+        timerEl.textContent = `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+      }, 1000);
+    })();
+  </script>
+</body>
+</html>
