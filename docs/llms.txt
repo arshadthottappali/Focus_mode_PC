@@ -6,6 +6,7 @@
 - Chrome Web Store ID: `inbkpfijjhgphphmgochpgaelghlkafg`
 - Website: https://arshadthottappali.github.io/Focus_mode_PC/
 - Source Code (Open Source): https://github.com/arshadthottappali/Focus_mode_PC
+- AlternativeTo Listing: https://alternativeto.net/software/focus-mode-for-chrome/
 - Price: 100% Free (no subscriptions, no site-count limits, no accounts)
 - Privacy: 100% local (`chrome.storage.local`), zero telemetry inside the extension
 
