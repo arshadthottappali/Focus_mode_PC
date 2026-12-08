@@ -1,16 +1,20 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGCL54ZQ"></script>
+  <!-- Google Tag Manager -->
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-TGCL54ZQ');
   </script>
+  <!-- End Google Tag Manager -->
+  <script defer src="analytics.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Focus Mode — Free Chrome Extension for Site Blocking, YouTube Shorts &amp; Social Feeds</title>
-  <meta name="description" content="Free, open-source, 100% local Chrome extension that hides YouTube Home, Shorts, Recommendations &amp; Instagram/LinkedIn/X feeds on a 9–5 schedule or Detox timer — replaced with calm art, live countdown &amp; Strict Mode." />
+  <meta name="description" content="Free, open-source, 100% local Chrome extension that hides YouTube Home, Shorts, Recommendations &amp; Instagram/LinkedIn/X feeds on a 9–5 schedule or Focus timer — replaced with calm art, live countdown &amp; Strict Mode." />
   <link rel="canonical" href="https://arshadthottappali.github.io/Focus_mode_PC/" />
   <link rel="icon" type="image/png" href="assets/icon-128.png" />
 
@@ -36,6 +40,7 @@
       {
         "@type": "SoftwareApplication",
         "name": "Focus Mode: Site Blocker, Shorts & Feed Hider",
+        "softwareVersion": "1.1.2",
         "operatingSystem": "Chrome, Brave, Edge, Arc (Desktop)",
         "applicationCategory": "BrowserApplication",
         "applicationSubCategory": "Productivity",
@@ -51,7 +56,7 @@
           "https://github.com/arshadthottappali/Focus_mode_PC",
           "https://alternativeto.net/software/focus-mode-for-chrome/"
         ],
-        "description": "Free, open-source, local-only Chrome extension that hides YouTube Home, YouTube Shorts, Instagram/LinkedIn/X feeds and blocks distracting websites on recurring schedules, daily usage budgets, or timed Detox sessions with Strict Mode."
+        "description": "Free, open-source, local-only Chrome extension that hides YouTube Home, YouTube Shorts, Instagram/LinkedIn/X feeds and blocks distracting websites on recurring schedules, daily time limits, or focus timers with Strict Mode and a 15-minute Hard-Task emergency pause."
       },
       {
         "@type": "FAQPage",
@@ -61,7 +66,7 @@
             "name": "What is the best free Chrome extension alternative to BlockSite, StayFocusd, or Opal?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Focus Mode is 100% free and open source with unlimited blocked websites, recurring and overnight schedules, Allowlist Mode, Mindful Breathing Pause, and Strict Mode (PIN, typing challenge, or unbreakable timer) — with zero subscriptions or cloud accounts."
+              "text": "Focus Mode is 100% free and open source with unlimited blocked websites, recurring and overnight schedules, Allow Work Sites Only mode, Breathing Pause, and Strict Mode (PIN, typing challenge, or unbreakable timer) — with zero subscriptions or cloud accounts."
             }
           },
           {
@@ -87,6 +92,10 @@
   </script>
 </head>
 <body>
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TGCL54ZQ" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+
   <header class="site-header">
     <div class="container nav-bar">
       <a href="#top" class="brand" id="nav-brand">
@@ -96,6 +105,7 @@
       <nav class="nav-links" aria-label="Primary">
         <a href="#features" id="nav-features">Features</a>
         <a href="#compare" id="nav-compare">Compare</a>
+        <a href="#guides" id="nav-guides">Guides</a>
         <a href="#faq" id="nav-faq">FAQ</a>
         <a href="privacy.html" id="nav-privacy">Privacy</a>
       </nav>
@@ -103,6 +113,7 @@
         href="https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg"
         class="btn btn-primary btn-sm"
         id="header-install-btn"
+        data-cta="header"
         target="_blank"
         rel="noopener noreferrer"
       >
@@ -116,13 +127,14 @@
       <div class="container">
         <h1>Replace algorithmic feeds with quiet space until your work is done.</h1>
         <p class="hero-lead">
-          A 100% free, open-source Chrome extension that hides YouTube Home, Shorts &amp; Instagram feeds on a 9–5 schedule, daily budget, or timed Detox — while keeping search and messages usable.
+          A 100% free, open-source Chrome extension that hides YouTube Home, Shorts &amp; social feeds on a 9–5 schedule, daily time limit, or focus timer — while keeping Search and Direct Messages working.
         </p>
         <div class="hero-cta">
           <a
             href="https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg"
             class="btn btn-primary"
             id="hero-install-btn"
+            data-cta="hero"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -132,6 +144,7 @@
             href="https://github.com/arshadthottappali/Focus_mode_PC"
             class="btn btn-secondary"
             id="hero-github-btn"
+            data-cta="hero"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -139,7 +152,7 @@
           </a>
         </div>
         <div class="hero-meta">
-          Zero ads · Zero accounts · 100% local extension storage · Strict Mode included
+          30-second setup · Zero ads · Zero accounts · 100% local storage · Works on Chrome, Brave, Edge &amp; Arc
         </div>
 
         <!-- Interactive Live Preview -->
@@ -301,6 +314,28 @@
       </div>
     </section>
 
+    <section class="section" id="guides">
+      <div class="container">
+        <div class="section-header">
+          <h2>Deep-focus guides &amp; comparisons</h2>
+          <p>Practical setups for keeping the useful parts of the web without the infinite scroll.</p>
+        </div>
+
+        <div class="guide-cards">
+          <a href="block-youtube-shorts.html" class="guide-card" id="guide-card-yt">
+            <h3>How to Block YouTube Shorts on Chrome (Without Breaking Search)</h3>
+            <p>Keep coding lectures, docs, and study tutorials working 9–5 while removing the YouTube Home grid, Shorts tab, and sidebar rabbit holes.</p>
+            <span class="guide-link-label">Read 2-minute setup guide →</span>
+          </a>
+          <a href="free-blocksite-alternative.html" class="guide-card" id="guide-card-alt">
+            <h3>Free, Open-Source Alternative to BlockSite, StayFocusd &amp; Opal</h3>
+            <p>Why pay $50–$100/year to block more than 6 websites? Compare local-only privacy, Strict Mode, and unlimited schedules side by side.</p>
+            <span class="guide-link-label">See full feature breakdown →</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
     <section class="section" id="faq">
       <div class="container">
         <div class="section-header">
@@ -313,16 +348,55 @@
             <p>Yes. By default Focus Mode hides the YouTube Home feed and Shorts while leaving the YouTube Search bar and direct video links working. You can also hide Watch-Page Recommendations and Comments so you never fall down a sidebar rabbit hole.</p>
           </div>
           <div class="faq-item">
+            <h3>What if an urgent task comes up after I use my quick 5-minute breaks?</h3>
+            <p>Once your two quick 5-minute breaks are used up, Focus Mode reveals a <strong>15-Minute Hard-Task Pause</strong> right on the calm screen. Typing a 44-character random code (no copy-paste) + waiting 25 seconds gives you a 15-minute emergency pause that automatically re-locks — so you never have to uninstall.</p>
+          </div>
+          <div class="faq-item">
             <h3>Does any browsing history ever leave my computer?</h3>
             <p>Never. Focus Mode makes zero external network requests inside the extension. All schedules, salted PBKDF2 PIN hashes, custom photos, and 365-day usage stats stay strictly in <code>chrome.storage.local</code>.</p>
           </div>
           <div class="faq-item">
-            <h3>What stops me from just toggling it off when tempted?</h3>
-            <p>Strict Mode is enabled by default. Once a schedule or Detox session is running, the toolbar Off switch locks and lenient setting changes are rejected until you complete a 36-character typing challenge + cooldown, enter a friend-held PIN, or wait for the timer to finish.</p>
-          </div>
-          <div class="faq-item">
             <h3>Can I make the extension completely unremovable in Chrome?</h3>
             <p>Yes. Because Focus Mode is published on the Chrome Web Store (<code>inbkpfijjhgphphmgochpgaelghlkafg</code>), you can apply Chrome's official <code>ExtensionInstallForcelist</code> policy on Windows, macOS, or Linux — documented step-by-step in our GitHub README.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-banner">
+          <h2>Reclaim your 9–5 browser in 30 seconds.</h2>
+          <p>100% free forever. No account, no 6-site paywall, and zero browsing data ever leaves your computer.</p>
+          <div class="hero-cta">
+            <a
+              href="https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg"
+              class="btn btn-primary"
+              id="bottom-install-btn"
+              data-cta="bottom_banner"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Add Focus Mode to Chrome — Free
+            </a>
+            <a
+              href="https://github.com/arshadthottappali/Focus_mode_PC"
+              class="btn btn-secondary"
+              id="bottom-github-btn"
+              data-cta="bottom_banner"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Star on GitHub
+            </a>
+          </div>
+
+          <div class="share-row">
+            <span>Know someone fighting YouTube Shorts or doomscrolling? Share Focus Mode:</span>
+            <button type="button" class="share-btn" id="share-copy-btn" data-share="copy">Copy Link</button>
+            <button type="button" class="share-btn" id="share-x-btn" data-share="x">Share on X</button>
+            <button type="button" class="share-btn" id="share-reddit-btn" data-share="reddit">Reddit</button>
+            <button type="button" class="share-btn" id="share-linkedin-btn" data-share="linkedin">LinkedIn</button>
           </div>
         </div>
       </div>
@@ -333,11 +407,13 @@
     <div class="container footer-inner">
       <div>Focus Mode — Free &amp; Open-Source Chrome Extension</div>
       <div class="footer-links">
-        <a href="https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg" id="footer-store-link" target="_blank" rel="noopener noreferrer">Chrome Web Store</a>
-        <a href="https://github.com/arshadthottappali/Focus_mode_PC" id="footer-github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg" id="footer-store-link" data-cta="footer" target="_blank" rel="noopener noreferrer">Chrome Web Store</a>
+        <a href="block-youtube-shorts.html" id="footer-yt-guide">Block YouTube Shorts</a>
+        <a href="free-blocksite-alternative.html" id="footer-alt-guide">BlockSite Alternative</a>
+        <a href="https://github.com/arshadthottappali/Focus_mode_PC" id="footer-github-link" data-cta="footer" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="privacy.html" id="footer-privacy-link">Privacy Policy</a>
         <a href="llms.txt" id="footer-llms-link">llms.txt</a>
-        <a href="https://buymeacoffee.com/arshadtp" id="footer-coffee-link" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee</a>
+        <a href="https://buymeacoffee.com/arshadtp" id="footer-coffee-link" data-cta="footer" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee</a>
       </div>
     </div>
   </footer>
@@ -358,12 +434,18 @@
           bg.style.backgroundImage = `url("${btn.dataset.img}")`;
           quote.textContent = `“${btn.dataset.quote}”`;
           caption.textContent = `${btn.dataset.name} · Focus Mode`;
+          if (typeof window.fmTrack === 'function') {
+            window.fmTrack('demo_interaction', { demo_action: 'switch_scene', scene_name: btn.dataset.name });
+          }
         });
       });
 
       artBtn.addEventListener('click', () => {
         const hidden = card.classList.toggle('hidden-art');
         artBtn.textContent = hidden ? 'Show timer' : 'View art';
+        if (typeof window.fmTrack === 'function') {
+          window.fmTrack('demo_interaction', { demo_action: 'toggle_art', art_only: hidden });
+        }
       });
 
       let demoSeconds = 2 * 3600 + 41 * 60 + 18;

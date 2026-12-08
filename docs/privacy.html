@@ -1,12 +1,16 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGCL54ZQ"></script>
+  <!-- Google Tag Manager -->
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-TGCL54ZQ');
   </script>
+  <!-- End Google Tag Manager -->
+  <script defer src="analytics.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Privacy Policy — Focus Mode Chrome Extension</title>
@@ -19,13 +23,17 @@
   <link rel="stylesheet" href="index.css" />
 </head>
 <body>
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TGCL54ZQ" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+
   <header class="site-header">
     <div class="container nav-bar">
       <a href="index.html" class="brand" id="privacy-brand">
         <img src="assets/icon-128.png" alt="Focus Mode icon" />
         <span>Focus Mode</span>
       </a>
-      <a href="https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg" class="btn btn-primary btn-sm" id="privacy-install-btn" target="_blank" rel="noopener noreferrer">
+      <a href="https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg" class="btn btn-primary btn-sm" id="privacy-install-btn" data-cta="privacy_header" target="_blank" rel="noopener noreferrer">
         Add to Chrome — Free
       </a>
     </div>

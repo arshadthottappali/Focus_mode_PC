@@ -1,12 +1,13 @@
 # Focus Mode: Site Blocker, Shorts & Feed Hider — Free Chrome Extension
 
 [![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install%20Focus%20Mode-2f6853?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg)
+[![Official Website](https://img.shields.io/badge/Website-Live%20Demo%20%26%20Guides-1d2d27?style=for-the-badge)](https://arshadthottappali.github.io/Focus_mode_PC/)
 
-> **1-Click Install:** [Focus Mode on the Chrome Web Store](https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg) (`inbkpfijjhgphphmgochpgaelghlkafg`)
+> **1-Click Install:** [Focus Mode on the Chrome Web Store](https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg) (`inbkpfijjhgphphmgochpgaelghlkafg`) · [Official Website & Live Preview](https://arshadthottappali.github.io/Focus_mode_PC/) · [AlternativeTo](https://alternativeto.net/software/focus-mode-for-chrome/)
 
 **Focus Mode** is a **100% free, open-source, zero-tracking Chrome extension (Manifest V3)** that combines the best of **BlockSite**, **StayFocusd**, **Unhook**, **News Feed Eradicator**, **one sec**, **Lock Me Out**, and **Digital Detox** in a single calm tool — with **zero subscriptions and zero site-count paywalls**.
 
-Between **9 AM and 5 PM on weekdays** (or any custom schedule, daily usage limit, or timed Detox), Focus Mode surgically hides algorithmic feeds (**YouTube Home, YouTube Shorts, YouTube Recommendations/Comments, Instagram Home/Reels/Explore, LinkedIn Feed, and X/Twitter Home Feed**) and blocks distracting websites — replacing them with **serene offline watercolor art (or your own uploaded photos)** and a **live countdown showing how long until you're free**.
+Between **9 AM and 5 PM on weekdays** (or any custom schedule, daily usage limit, or timed focus session), Focus Mode surgically hides algorithmic feeds (**YouTube Home, YouTube Shorts, YouTube Recommendations/Comments, Instagram Home/Reels/Explore, LinkedIn Feed, and X/Twitter Home Feed**) and blocks distracting websites — replacing them with **serene offline watercolor art (or your own uploaded photos)** and a **live countdown showing how long until you're free**.
 
 ---
 
@@ -16,16 +17,16 @@ Most Chrome blockers force you to choose between blunt domain blockers that brea
 
 ### Chrome Extension Comparison (2026)
 
-| Feature | **Focus Mode (v1.1)** | **BlockSite** | **StayFocusd** | **LeechBlock NG** | **Unhook / News Feed Eradicator** | **Opal / Freedom / one sec** |
+| Feature | **Focus Mode (v1.1.2)** | **BlockSite** | **StayFocusd** | **LeechBlock NG** | **Unhook / News Feed Eradicator** | **Opal / Freedom / one sec** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Price** | **100% Free Forever** | $48–$65/yr (3–6 site free cap) | Free | Free | Free | $20–$100/yr (1–3 rule free cap) |
 | **Open Source & Local-Only Privacy** | **Yes (Zero servers)** | No | Closed source | Yes | Partial | No (Account required) |
 | **Surgical Feed Hiding** *(YT Home/Shorts/Recs, IG, LinkedIn, X)* | **Yes** | No (Whole site) | Basic | No (Whole site) | Yes | Partial |
 | **Unlimited Blocked Sites & Allowlist Mode** | **Yes** | Paid | Yes | Yes | No | Paid |
-| **Recurring + Overnight Schedules + Quick Detox** | **Yes** | Paid | Partial | Yes | No | Paid |
+| **Recurring + Overnight Schedules + Focus Timers** | **Yes** | Paid | Partial | Yes | No | Paid |
 | **Daily Usage Budgets (Minutes & Opens)** | **Yes** | Paid | Time only | Yes | No | Paid |
 | **Mindful Breathing Pause (“one sec” mode)** | **Yes (Free)** | No | No | Delay only | No | Paid ($20/yr) |
-| **Strict Mode (Typing Challenge / PIN / Unbreakable)** | **All 3 Free** | PIN is Paid | Nuclear only | Yes | No | Paid ("Deep/Locked Mode") |
+| **Strict Mode + 15m Hard-Task Emergency Pause** | **All Free** | PIN is Paid | Nuclear only | Yes | No | Paid ("Deep/Locked Mode") |
 | **Calm Offline Art + Custom Photo Upload + Countdown** | **Yes** | Paid redirect | No | No | Text quotes only | Breathing screen |
 | **365-Day Interactive Stats + JSON Backup** | **Yes** | Paid Insights | Basic | Basic | No | Paid |
 
@@ -37,23 +38,24 @@ Most Chrome blockers force you to choose between blunt domain blockers that brea
 | Price | **100% Free & Open Source** | Freemium | Free (paid early quit) |
 | Surgical Feed Hiding (Keep YT Search & IG DMs) | **Yes** | No (Whole app/site) | No (Whole app) |
 | Asymmetric Strict Mode (Stricter Edits Allowed) | **Yes** | Yes (Premium) | Yes |
-| Built-in Emergency & Periodic Breaks | **Yes (Instant Re-Lock)** | Yes | Emergency only |
+| Built-in Quick Breaks + 15m Hard-Task Safety Valve | **Yes (Instant Re-Lock)** | Yes | Emergency only |
 
 ---
 
 ## Key Features
 
+- **30-Second Guided Onboarding & Plain-English UX (`v1.1.2`):** Clean first-install setup flow lets anyone pick focus hours, distracting feeds/sites, and self-control level in 30 seconds — zero technical jargon.
 - **Surgical Social & Video Feed Hiding (Work-Friendly):**
   - **YouTube:** Hide Home feed, Shorts (`/shorts/`, shelves & sidebar tab), Watch-Page Sidebar Recommendations, and Comments — while keeping YouTube Search and tutorial links working.
   - **Instagram:** Hide Home feed, Reels, and Explore while keeping Direct Messages accessible.
   - **LinkedIn & X (Twitter):** Hide the algorithmic Home feed while keeping Jobs, Search, and DMs working.
 - **Weekday 9–5 Schedule + One-Click Presets:** Works out of the box Mon–Fri `09:00–17:00`, with 1-click presets for **Workday 9–5**, **Deep Morning 8–12**, and **Sleep Guard 22–07** (overnight spans supported).
 - **Calm Offline Artwork + Upload Your Own + Live Countdown:** Includes 4 original serene illustrations (*Misty Mountain Lake*, *Morning Zen Garden*, *Sunlit Pine Forest*, *Rainy Hillside Window*), local upload for **up to 6 of your own calm photos**, a **View art** breathing toggle, and a live `You're free in Xh Ym Zs` countdown.
-- **Mindful Intention Pause (“one sec” Breathing Mode):** Optional gentle friction mode that displays a calm 8-second breathing orb before opening borderline sites so you break unconscious tab-opening habits.
-- **Zero-Scroll Toolbar Popup & 1-Click `+ Block <site>`:** Launch a **Quick Detox Session** (`25m`, `1h`, `2h`, `4h`, or custom) or block your current website in 1 click.
-- **Usage-Based Daily Lockouts:** Automatically lock any domain until midnight once you hit your daily minutes or site-opens budget (with 80% warning notifications).
-- **Strict Mode ON by Default (Anti-Bypass Protection):** Locks the toolbar Off switch (🔒) and blocks lenient changes during active lockouts while still allowing stricter edits. Choose **Typing Challenge + Cooldown**, **Salted PBKDF2 PIN (6+ chars, rate-limited)**, or **Unbreakable**.
-- **365-Day Focus-Aware Stats & 1-Click JSON Backup:** Tracks time strictly when Chrome is focused and active (never counting unfocused or idle windows), with clickable 7-day / 30-day bar drill-downs and private `.json` Export/Import.
+- **Breathing Pause Before Opening (“one sec” Mode):** Optional gentle friction mode that displays a calm 8-second breathing orb before opening borderline sites so you break unconscious tab-opening habits.
+- **Zero-Scroll Toolbar Popup & 1-Click `+ Block <site>`:** Launch a **Focus Right Now** timer (`25m`, `1h`, `2h`, `4h`, or custom), check your 1-line next-focus status, or block your current website in 1 click.
+- **Daily Time Limits:** Automatically lock any domain until midnight once you hit your daily minutes or site-opens budget (with 80% warning notifications).
+- **Strict Mode + 15-Minute Hard-Task Pause (`v1.1.2`):** Locks the toolbar Off switch (🔒) and blocks lenient changes during active focus while allowing stricter edits. Includes two quick 5-minute breaks per day — plus a **15-Minute Hard-Task Pause** (type a 44-char random code + 25s cooldown) once quick breaks run out so real emergencies don't force an uninstall.
+- **365-Day Focus-Aware Stats & 1-Click JSON Backup:** Tracks time strictly when Chrome is focused and active (never counting unfocused or idle windows), with a Today's Usage Glimpse on the first dashboard page, clickable 7-day / 30-day charts, and private `.json` Export/Import.
 
 ---
 
