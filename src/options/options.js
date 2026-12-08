@@ -60,7 +60,7 @@ document.querySelectorAll('.nav-btn').forEach((btn) => {
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
-    if (btn.dataset.tab === 'stats') {
+    if (btn.dataset.tab === 'stats' || btn.dataset.tab === 'schedules') {
       loadAndRender();
     }
   });
@@ -690,6 +690,77 @@ document.getElementById('backToTodayBtn').addEventListener('click', () => {
   renderStats();
 });
 
+document.getElementById('jumpToStatsBtn').addEventListener('click', () => {
+  const statsNavBtn = document.querySelector('.nav-btn[data-tab="stats"]');
+  if (statsNavBtn) statsNavBtn.click();
+});
+
+function renderHomeStatsGlimpse(usageByDate, todayKey, todayEntries, todayTotalSec, todayTotalOpens) {
+  const summaryEl = document.getElementById('homeStatsSummary');
+  const miniWeekEl = document.getElementById('homeMiniWeek');
+  const topDomainsEl = document.getElementById('homeTopDomains');
+  if (!summaryEl || !miniWeekEl || !topDomainsEl) return;
+
+  // Compute 7-day mini bars + average
+  const weekDays = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = getDateKey(d);
+    const map = usageByDate[key] || {};
+    const sec = Object.values(map).reduce((sum, x) => sum + (x.seconds || 0), 0);
+    weekDays.push({
+      key,
+      label: DAY_NAMES[d.getDay()],
+      sec,
+      isToday: key === todayKey
+    });
+  }
+  const weekAvgSec = Math.round(weekDays.reduce((s, d) => s + d.sec, 0) / 7);
+  summaryEl.textContent =
+    `${formatDuration(todayTotalSec)} tracked today · ${todayTotalOpens} opens · 7-day avg ${formatDuration(weekAvgSec)}`;
+
+  const maxWeekSec = Math.max(60, ...weekDays.map((d) => d.sec));
+  miniWeekEl.innerHTML = '';
+  weekDays.forEach((d) => {
+    const pct = Math.max(8, Math.round((d.sec / maxWeekSec) * 100));
+    const col = document.createElement('div');
+    col.className = `mini-bar-col ${d.isToday ? 'today' : ''}`;
+    col.title = `${d.key}: ${formatDuration(d.sec)}`;
+    col.innerHTML = `
+      <div class="mini-bar-fill" style="height: ${pct}%"></div>
+      <span class="mini-bar-day">${d.label}</span>
+    `;
+    miniWeekEl.appendChild(col);
+  });
+
+  // Top 3 domains today
+  topDomainsEl.innerHTML = '';
+  const sortedToday = [...todayEntries].sort((a, b) => b.seconds - a.seconds).slice(0, 3);
+  if (sortedToday.length === 0) {
+    topDomainsEl.innerHTML = '<p class="muted">No browsing tracked yet today.</p>';
+    return;
+  }
+  const denom = Math.max(1, todayTotalSec);
+  sortedToday.forEach((item) => {
+    const sharePct = Math.round((item.seconds / denom) * 100);
+    const barPct = Math.max(3, sharePct);
+    const row = document.createElement('div');
+    row.className = 'domain-row-rich';
+    row.innerHTML = `
+      <div class="domain-row-top">
+        <strong class="dom-name"></strong>
+        <span class="muted">${formatDuration(item.seconds)} (${sharePct}%) · ${item.opens} opens</span>
+      </div>
+      <div class="domain-bar-track">
+        <div class="domain-bar-fill" style="width: ${barPct}%"></div>
+      </div>
+    `;
+    row.querySelector('.dom-name').textContent = item.domain;
+    topDomainsEl.appendChild(row);
+  });
+}
+
 function renderStats() {
   const { runtime, focusState } = stateData;
   const usageByDate = runtime.usageByDate || {};
@@ -702,6 +773,8 @@ function renderStats() {
 
   const todayTotalSec = todayEntries.reduce((s, e) => s + e.seconds, 0);
   const todayTotalOpens = todayEntries.reduce((s, e) => s + e.opens, 0);
+
+  renderHomeStatsGlimpse(usageByDate, todayKey, todayEntries, todayTotalSec, todayTotalOpens);
 
   document.getElementById('kpiTodayTime').textContent = formatDuration(todayTotalSec);
   document.getElementById('kpiTodayOpens').textContent = String(todayTotalOpens);

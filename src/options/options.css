@@ -707,6 +707,51 @@ code {
   transition: width 0.25s ease;
 }
 
+.mini-week-chart {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  align-items: end;
+  height: 62px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.mini-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+}
+
+.mini-bar-fill {
+  width: 100%;
+  max-width: 28px;
+  min-height: 3px;
+  border-radius: 5px 5px 2px 2px;
+  background: var(--accent);
+  opacity: 0.78;
+}
+
+.mini-bar-col.today .mini-bar-fill {
+  opacity: 1;
+}
+
+.mini-bar-day {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+.mini-bar-col.today .mini-bar-day {
+  color: var(--accent);
+}
+
 .hidden {
   display: none !important;
 }
