@@ -102,6 +102,10 @@ export const DEFAULT_SETTINGS = {
     emergencyEnabled: true,
     emergencyDurationMin: 5,
     emergencyMaxPerDay: 2,
+    hardPauseEnabled: true,
+    hardPauseDurationMin: 15,
+    hardPauseCodeLength: 44,
+    hardPauseCooldownSec: 25,
     periodicEnabled: false,
     periodicWorkMin: 55,
     periodicBreakMin: 5

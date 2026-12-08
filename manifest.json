@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Focus Mode: Site Blocker, Shorts & Feed Hider",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Hide YouTube Home, Shorts & Instagram feeds on a schedule or Detox timer — replaced with calm art, live countdown & Strict Mode.",
   "icons": {
     "16": "assets/icons/icon-16.png",

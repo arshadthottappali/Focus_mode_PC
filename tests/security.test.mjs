@@ -100,6 +100,21 @@ test('Strict Mode rejects all circumvention attempts during active lockout', asy
   const addAllowed = structuredClone(allowBase);
   addAllowed.allowedDomains.push('youtube.com');
   assert.equal(validateStrictSettingsChange(allowBase, addAllowed, DEFAULT_RUNTIME, wed1100).allowed, false);
+
+  // 8. Weakening or enabling 15-minute Hard-Task Pause during lockout
+  const longerHardPause = structuredClone(base);
+  longerHardPause.breaks.hardPauseDurationMin = 30;
+  assert.equal(validateStrictSettingsChange(base, longerHardPause, DEFAULT_RUNTIME, wed1100).allowed, false);
+
+  const shorterHardCode = structuredClone(base);
+  shorterHardCode.breaks.hardPauseCodeLength = 12;
+  assert.equal(validateStrictSettingsChange(base, shorterHardCode, DEFAULT_RUNTIME, wed1100).allowed, false);
+
+  const noHardBase = structuredClone(base);
+  noHardBase.breaks.hardPauseEnabled = false;
+  const enableHardDuringLock = structuredClone(noHardBase);
+  enableHardDuringLock.breaks.hardPauseEnabled = true;
+  assert.equal(validateStrictSettingsChange(noHardBase, enableHardDuringLock, DEFAULT_RUNTIME, wed1100).allowed, false);
 });
 
 test('PBKDF2 PIN hashing uses unique random salts and verifies accurately', async () => {

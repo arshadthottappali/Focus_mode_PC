@@ -2,7 +2,8 @@ import {
   formatCountdown,
   formatDuration,
   extractDomainFromUrl,
-  normalizeDomain
+  normalizeDomain,
+  getNextScheduleText
 } from '../shared/engine.js';
 
 const masterToggle = document.getElementById('masterToggle');
@@ -63,9 +64,13 @@ function renderHeroTimer() {
     }
     statusDot.className = 'status-dot break';
     statusLabel.textContent =
-      focusState.activeBreak.type === 'periodic' ? 'Periodic Break' : 'Emergency Break';
+      focusState.activeBreak.type === 'periodic'
+        ? 'Periodic Break'
+        : focusState.activeBreak.type === 'hard-pause'
+          ? '15m Pause Active'
+          : 'Quick Break';
     countdownText.textContent = formatCountdown(rem);
-    countdownSub.textContent = 'Focus resumes automatically when break ends';
+    countdownSub.textContent = 'Focus resumes automatically when timer ends';
     return;
   }
 
@@ -82,15 +87,19 @@ function renderHeroTimer() {
       hour: 'numeric',
       minute: '2-digit'
     });
-    countdownSub.textContent = `Free at ${endStr}`;
+    const siteCount = (settings.blockedSites || []).length;
+    countdownSub.textContent =
+      settings.blockingMode === 'allowlist'
+        ? `Free at ${endStr} · Allowing work sites only`
+        : `Free at ${endStr} · Hiding feeds & ${siteCount} site${siteCount === 1 ? '' : 's'}`;
     return;
   }
 
   if (!settings.masterEnabled) {
     statusDot.className = 'status-dot';
-    statusLabel.textContent = 'Paused';
+    statusLabel.textContent = 'Schedules Paused';
     countdownText.textContent = 'Off';
-    countdownSub.textContent = 'Flip the switch above to enable schedules';
+    countdownSub.textContent = 'Flip the switch above to turn schedules back on';
     return;
   }
 
@@ -99,8 +108,8 @@ function renderHeroTimer() {
   countdownText.textContent = 'Relaxed';
   countdownSub.textContent =
     focusState.exceededUsageDomains.length > 0
-      ? `${focusState.exceededUsageDomains.length} site(s) hit daily usage limit`
-      : 'No active schedule right now · Start a Detox anytime';
+      ? `${focusState.exceededUsageDomains.length} site(s) locked for hitting today's time limit`
+      : getNextScheduleText(settings, new Date(now));
 }
 
 function render() {
@@ -111,8 +120,8 @@ function render() {
   const lockIcon = document.getElementById('toggleLockIcon');
   if (lockIcon) lockIcon.classList.toggle('hidden', !focusState.isStrictLocked);
   modeBadge.textContent =
-    settings.blockingMode === 'allowlist' ? 'Allowlist Mode' : 'Blocklist Mode';
-  strictChip.textContent = settings.strictMode.enabled ? '🔒 Strict ON' : 'Flexible';
+    settings.blockingMode === 'allowlist' ? 'Work Sites Only' : 'Blocking Distractions';
+  strictChip.textContent = settings.strictMode.enabled ? '🔒 Strict ON' : 'Easy Toggle';
 
   const heroImgUrl =
     typeof calmPicture?.dataUrl === 'string' && calmPicture.dataUrl.startsWith('data:image/')
@@ -143,11 +152,18 @@ function render() {
         await refresh();
       });
       heroActions.appendChild(btn);
+    } else if (settings.breaks.hardPauseEnabled !== false) {
+      const dur = settings.breaks.hardPauseDurationMin || 15;
+      const btn = document.createElement('button');
+      btn.className = 'hero-btn';
+      btn.textContent = `Pause ${dur}m (Hard Task)`;
+      btn.addEventListener('click', () => openHardPauseTask());
+      heroActions.appendChild(btn);
     }
     if (runtime.activeDetox && runtime.activeDetox.endsAt > Date.now()) {
       const btn = document.createElement('button');
       btn.className = 'hero-btn';
-      btn.textContent = 'End Detox';
+      btn.textContent = 'Stop Timer';
       btn.addEventListener('click', () => handleEndDetox());
       heroActions.appendChild(btn);
     }
@@ -196,7 +212,69 @@ function closeStrictPanel() {
   }
 }
 
+async function openHardPauseTask() {
+  const titleEl = document.getElementById('strictTitle');
+  const chal = await send({ type: 'REQUEST_HARD_PAUSE_CHALLENGE' });
+  if (!chal.ok) {
+    showToast(chal.error || 'Could not start pause task.', true);
+    return;
+  }
+  const dur = chal.durationMin || 15;
+  if (titleEl) titleEl.textContent = `Pause Focus for ${dur} Minutes`;
+  strictPanel.classList.remove('hidden');
+  strictPinBox.classList.add('hidden');
+  strictChallengeBox.classList.remove('hidden');
+
+  strictDesc.textContent =
+    `Quick 5m breaks are used up today. Complete this hard task to pause Focus Mode for ${dur} minutes (resumes automatically).`;
+  activeChallenge = chal.code;
+  challengeCodeEl.textContent = activeChallenge;
+  challengeInput.value = '';
+
+  pendingStrictAction = async (proof) => {
+    const res = await send({ type: 'START_HARD_PAUSE', code: proof.code });
+    if (!res.ok) {
+      showToast(res.error || 'Could not start pause.', true);
+      return false;
+    }
+    showToast(`Paused for ${dur} minutes.`);
+    await refresh();
+    return true;
+  };
+
+  challengeSecondsLeft = chal.cooldownSec || 25;
+  const updateBtn = () => {
+    const matched = challengeInput.value === activeChallenge;
+    if (challengeSecondsLeft > 0) {
+      challengeSubmit.disabled = true;
+      challengeSubmit.textContent = `Wait ${challengeSecondsLeft}s…`;
+    } else if (!matched) {
+      challengeSubmit.disabled = true;
+      challengeSubmit.textContent = 'Type exact code';
+    } else {
+      challengeSubmit.disabled = false;
+      challengeSubmit.textContent = `Start ${dur}m Pause`;
+    }
+  };
+  updateBtn();
+
+  if (challengeCooldownTimer) clearInterval(challengeCooldownTimer);
+  challengeCooldownTimer = setInterval(() => {
+    challengeSecondsLeft = Math.max(0, challengeSecondsLeft - 1);
+    updateBtn();
+    if (challengeSecondsLeft === 0) {
+      clearInterval(challengeCooldownTimer);
+      challengeCooldownTimer = null;
+    }
+  }, 1000);
+
+  challengeInput.oninput = updateBtn;
+  challengeInput.focus();
+}
+
 async function openStrictUnlock(actionFn, reasonText) {
+  const titleEl = document.getElementById('strictTitle');
+  if (titleEl) titleEl.textContent = 'Strict Mode Protection';
   const sm = currentData.settings.strictMode;
   pendingStrictAction = actionFn;
   strictPanel.classList.remove('hidden');

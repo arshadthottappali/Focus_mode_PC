@@ -98,6 +98,42 @@ body {
   color: #fff;
 }
 
+.welcome-link {
+  display: block;
+  text-decoration: none;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(76, 154, 123, 0.18);
+  border: 1px solid rgba(76, 154, 123, 0.35);
+  color: #d8efe6;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: 0.15s;
+}
+
+.welcome-link:hover {
+  background: rgba(76, 154, 123, 0.3);
+  color: #fff;
+}
+
+.more-feeds {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.more-feeds summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  user-select: none;
+  padding: 4px 2px;
+}
+
+.more-feeds-body {
+  margin-top: 10px;
+}
+
 .sidebar-note {
   margin-top: auto;
   padding: 12px;

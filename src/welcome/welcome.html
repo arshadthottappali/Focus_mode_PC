@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Welcome to Focus Mode — 30-Second Setup</title>
+  <link rel="stylesheet" href="welcome.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="brand-pill">
+        <img src="../../assets/icons/icon-48.png" alt="Focus Mode" />
+        <span>Focus Mode · 100% Local &amp; Private</span>
+      </div>
+      <h1>Set up your calm browser in 30 seconds</h1>
+      <p>Pick when you focus, what pulls you off track, and how much self-control help you want. You can change any of this later.</p>
+    </header>
+
+    <div class="notice hidden" id="strictNotice"></div>
+
+    <!-- STEP 1 -->
+    <section class="step-card">
+      <div class="step-badge">Step 1 of 3</div>
+      <h2>When do you usually want to focus?</h2>
+      <p class="sub">During these hours, Focus Mode automatically replaces distracting feeds with calm nature artwork. Outside these hours, your browser works normally.</p>
+
+      <div class="preset-grid" id="schedulePresets">
+        <button type="button" class="choice-card active" data-preset="workday">
+          <strong>Workdays · 9 AM – 5 PM</strong>
+          <span>Mon – Fri (Recommended)</span>
+        </button>
+        <button type="button" class="choice-card" data-preset="morning">
+          <strong>Deep Morning · 8 AM – 12 PM</strong>
+          <span>Mon – Fri</span>
+        </button>
+        <button type="button" class="choice-card" data-preset="evening">
+          <strong>Evening Study · 8 PM – 11 PM</strong>
+          <span>Every day</span>
+        </button>
+        <button type="button" class="choice-card" data-preset="manual">
+          <strong>No Automatic Schedule</strong>
+          <span>I’ll start focus timers manually from the toolbar</span>
+        </button>
+      </div>
+
+      <div class="custom-hours" id="customHoursRow">
+        <div class="day-pills" id="welcomeDays"></div>
+        <div class="time-pair">
+          <label>
+            <span>Start</span>
+            <input type="time" id="welcomeStart" class="input" value="09:00" />
+          </label>
+          <span class="to-sep">to</span>
+          <label>
+            <span>End</span>
+            <input type="time" id="welcomeEnd" class="input" value="17:00" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="step-card">
+      <div class="step-badge">Step 2 of 3</div>
+      <h2>What usually pulls you down a rabbit hole?</h2>
+      <p class="sub">Keep the useful parts of websites (like YouTube tutorials or Instagram DMs) while hiding infinite feeds.</p>
+
+      <div class="check-list">
+        <label class="check-row">
+          <input type="checkbox" id="w-cleanYoutube" checked />
+          <div>
+            <strong>Clean YouTube (Hide Home Feed &amp; Shorts)</strong>
+            <span>Search and direct video links keep working for study &amp; tutorials.</span>
+          </div>
+        </label>
+
+        <label class="check-row">
+          <input type="checkbox" id="w-cleanInstagram" checked />
+          <div>
+            <strong>Clean Instagram (Hide Feed, Reels &amp; Explore)</strong>
+            <span>Direct Messages stay open so you don’t miss real conversations.</span>
+          </div>
+        </label>
+
+        <label class="check-row">
+          <input type="checkbox" id="w-cleanLinkedinX" />
+          <div>
+            <strong>Clean LinkedIn &amp; X Home Timelines</strong>
+            <span>Hides endless scrolling feeds while keeping Jobs, Search &amp; Messages usable.</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="sites-block">
+        <div class="sites-label">Full websites to block during focus hours (click to toggle):</div>
+        <div class="chip-wrap" id="siteChips"></div>
+        <div class="add-site-row">
+          <input type="text" id="customSiteInput" class="input" placeholder="Add another website (e.g. news.ycombinator.com)" />
+          <button type="button" class="btn btn-secondary" id="addCustomSiteBtn">+ Add</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="step-card">
+      <div class="step-badge">Step 3 of 3</div>
+      <h2>How strict should Focus Mode be during focus hours?</h2>
+      <p class="sub">We built a safety valve so you never feel trapped into uninstalling when life happens.</p>
+
+      <div class="strict-options">
+        <label class="radio-option">
+          <input type="radio" name="wStrict" value="balanced" checked />
+          <div>
+            <strong>Balanced Self-Control (Recommended)</strong>
+            <span>Locks the Off switch during focus hours so you don’t quit on impulse. Includes <strong>two 5-minute quick breaks</strong> per day, plus a <strong>15-minute Hard-Task Pause</strong> (typing challenge) if something urgent comes up.</span>
+          </div>
+        </label>
+
+        <label class="radio-option">
+          <input type="radio" name="wStrict" value="flexible" />
+          <div>
+            <strong>Flexible (1-Click Off Switch)</strong>
+            <span>Turn Focus Mode on or off anytime from the toolbar icon with zero friction.</span>
+          </div>
+        </label>
+
+        <label class="radio-option">
+          <input type="radio" name="wStrict" value="unbreakable" />
+          <div>
+            <strong>Maximum Lock (No Early Exit)</strong>
+            <span>Cannot be turned off early once a schedule or focus timer starts (short breaks still follow your break rules).</span>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <!-- PINNING CALLOUT -->
+    <section class="tip-card">
+      <div class="tip-icon">📌</div>
+      <div>
+        <h3>One quick tip: Pin Focus Mode to your Chrome toolbar</h3>
+        <p>Click the <strong>🧩 Extensions</strong> puzzle icon at the top-right of Chrome, then click the <strong>📌 Pin</strong> next to <strong>Focus Mode</strong> so your timer and 1-click breaks are always visible.</p>
+        <p class="tip-muted">Optional: Want protection in Private windows too? Right-click the Focus Mode icon → <strong>Manage Extension</strong> → turn on <strong>Allow in Incognito</strong>.</p>
+      </div>
+    </section>
+
+    <footer class="actions">
+      <button type="button" class="btn btn-primary btn-large" id="saveWelcomeBtn">Save Setup &amp; Open Dashboard →</button>
+      <button type="button" class="btn btn-ghost" id="skipWelcomeBtn">Use Defaults &amp; Open Dashboard</button>
+    </footer>
+  </div>
+
+  <script type="module" src="welcome.js"></script>
+</body>
+</html>

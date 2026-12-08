@@ -213,3 +213,31 @@ test('LinkedIn/X surgical feeds, YouTube clean watch mode, and Mindful Intention
   promotedToBlock.blockedSites.push('news.ycombinator.com');
   assert.equal(validateStrictSettingsChange(settings, promotedToBlock, DEFAULT_RUNTIME, wed1100).allowed, true);
 });
+
+test('getNextScheduleText returns plain-English next schedule hint and hard-pause pauses blocking temporarily', async () => {
+  const { getNextScheduleText } = await import('../src/shared/engine.js');
+
+  // Wednesday morning at 08:15 -> Today at 9:00 AM
+  const wed0815 = makeLocalDate(2026, 12, 2, 8, 15);
+  assert.match(getNextScheduleText(DEFAULT_SETTINGS, wed0815), /^Next focus: Today at /);
+
+  // Wednesday evening at 18:15 -> Tomorrow at 9:00 AM
+  const wed1815 = makeLocalDate(2026, 12, 2, 18, 15);
+  assert.match(getNextScheduleText(DEFAULT_SETTINGS, wed1815), /^Next focus: Tomorrow at /);
+
+  // Saturday morning at 10:00 -> Mon at 9:00 AM
+  const sat1000 = makeLocalDate(2026, 12, 5, 10, 0);
+  assert.match(getNextScheduleText(DEFAULT_SETTINGS, sat1000), /^Next focus: Mon at /);
+
+  // Hard-pause activeBreak pauses blocking during active schedule
+  const wed1100 = makeLocalDate(2026, 12, 2, 11, 0);
+  const rt = structuredClone(DEFAULT_RUNTIME);
+  rt.activeBreak = {
+    startedAt: wed1100.getTime(),
+    endsAt: wed1100.getTime() + 15 * 60 * 1000,
+    type: 'hard-pause'
+  };
+  const st = getFocusState(DEFAULT_SETTINGS, rt, wed1100);
+  assert.equal(st.isBlocking, false);
+  assert.equal(st.activeBreak?.type, 'hard-pause');
+});

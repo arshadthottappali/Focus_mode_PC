@@ -70,6 +70,9 @@
     const isXFeed = policy.target === 'x-feed';
 
     let host = document.getElementById(OVERLAY_ID);
+    if (host && host.dataset.hardTaskOpen === '1') {
+      return;
+    }
     if (!host) {
       host = document.createElement('div');
       host.id = OVERLAY_ID;
@@ -85,11 +88,13 @@
         : chrome.runtime.getURL(calmPicture.path);
     const endsAt = policy.endsAt;
     const endClock = formatEndClock(endsAt);
-    const emergencyAllowed =
-      Boolean(settings?.breaks?.emergencyEnabled) &&
-      (policy.state?.emergencyRemaining ?? 0) > 0;
-    const emergencyDur = Number(settings?.breaks?.emergencyDurationMin) || 5;
     const emergencyRem = Number(policy.state?.emergencyRemaining) || 0;
+    const emergencyAllowed =
+      Boolean(settings?.breaks?.emergencyEnabled) && emergencyRem > 0;
+    const emergencyDur = Number(settings?.breaks?.emergencyDurationMin) || 5;
+    const hardPauseAllowed =
+      !emergencyAllowed && settings?.breaks?.hardPauseEnabled !== false;
+    const hardPauseDur = Number(settings?.breaks?.hardPauseDurationMin) || 15;
 
     // Position offset: keep search/DMs/Jobs navigation accessible on surgical feed hides
     let topOffset = '0px';
@@ -256,13 +261,80 @@
         button:active {
           transform: scale(0.98);
         }
+        button:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+        }
         .btn-break {
           background: rgba(244, 241, 234, 0.16);
           color: #f7f5f0;
           border: 1px solid rgba(244, 241, 234, 0.28);
         }
-        .btn-break:hover {
+        .btn-break:hover:not(:disabled) {
           background: rgba(244, 241, 234, 0.26);
+        }
+        .hard-box {
+          display: none;
+          margin-top: 18px;
+          padding: 16px;
+          border-radius: 14px;
+          background: rgba(12, 20, 17, 0.58);
+          border: 1px solid rgba(244, 241, 234, 0.2);
+          text-align: left;
+        }
+        .hard-box.open {
+          display: block;
+        }
+        .hard-title {
+          margin: 0 0 6px 0;
+          font-size: 13px;
+          font-weight: 700;
+          color: #f3d999;
+        }
+        .hard-sub {
+          margin: 0 0 10px 0;
+          font-size: 12px;
+          color: rgba(220, 233, 226, 0.85);
+          line-height: 1.45;
+        }
+        .hard-code {
+          user-select: none;
+          -webkit-user-select: none;
+          padding: 10px;
+          border-radius: 8px;
+          background: rgba(0, 0, 0, 0.35);
+          border: 1px dashed rgba(244, 241, 234, 0.3);
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 12px;
+          letter-spacing: 0.04em;
+          word-break: break-all;
+          color: #ffffff;
+          margin-bottom: 10px;
+        }
+        .hard-input {
+          width: 100%;
+          box-sizing: border-box;
+          padding: 9px 11px;
+          border-radius: 8px;
+          border: 1px solid rgba(244, 241, 234, 0.28);
+          background: rgba(255, 255, 255, 0.1);
+          color: #ffffff;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 12.5px;
+          outline: none;
+          margin-bottom: 10px;
+        }
+        .hard-input::placeholder {
+          color: rgba(247, 245, 240, 0.5);
+        }
+        .hard-row {
+          display: flex;
+          gap: 8px;
+          justify-content: flex-end;
+        }
+        .btn-confirm {
+          background: #4c9a7b;
+          color: #ffffff;
         }
         .art-caption {
           position: absolute;
@@ -285,7 +357,18 @@
         ${isYtHome ? '<p class="hint">Need a specific tutorial? The YouTube search bar above still works.</p>' : ''}
         ${isIgFeed ? '<p class="hint">Your home feed is hidden. Messages remain available on the left.</p>' : ''}
         <div class="actions">
-          ${emergencyAllowed ? `<button class="btn-break" id="fm-break-btn">Take ${emergencyDur}m Emergency Break (${emergencyRem} left)</button>` : ''}
+          ${emergencyAllowed ? `<button class="btn-break" id="fm-break-btn">Take ${emergencyDur}m Quick Break (${emergencyRem} left today)</button>` : ''}
+          ${hardPauseAllowed ? `<button class="btn-break" id="fm-hard-pause-btn">Pause for ${hardPauseDur}m (Hard Task)</button>` : ''}
+        </div>
+        <div class="hard-box" id="fm-hard-box">
+          <p class="hard-title">Quick 5m breaks used up — Complete task to pause for ${hardPauseDur} minutes</p>
+          <p class="hard-sub" id="fm-hard-sub">Type the exact code below (copy/paste disabled) and wait for the timer. Focus resumes automatically after ${hardPauseDur}m.</p>
+          <div class="hard-code" id="fm-hard-code">Loading…</div>
+          <input type="text" class="hard-input" id="fm-hard-input" placeholder="Type exact code here…" autocomplete="off" />
+          <div class="hard-row">
+            <button type="button" class="btn-break" id="fm-hard-cancel">Cancel</button>
+            <button type="button" class="btn-confirm" id="fm-hard-submit" disabled>Wait…</button>
+          </div>
         </div>
       </div>
       <button type="button" class="art-toggle" id="fm-art-toggle">View art</button>
@@ -315,6 +398,7 @@
       }
       const remaining = endsAt - Date.now();
       if (remaining <= 0) {
+        host.dataset.hardTaskOpen = '0';
         evaluateAndApply();
         return;
       }
@@ -331,6 +415,80 @@
         chrome.runtime.sendMessage({ type: 'START_EMERGENCY_BREAK' }, (res) => {
           if (res?.ok) {
             evaluateAndApply();
+          }
+        });
+      });
+    }
+
+    const hardBtn = shadow.getElementById('fm-hard-pause-btn');
+    if (hardBtn) {
+      let hardTimer = null;
+      let targetCode = '';
+      let secsLeft = 0;
+      const hardBox = shadow.getElementById('fm-hard-box');
+      const codeEl = shadow.getElementById('fm-hard-code');
+      const inputEl = shadow.getElementById('fm-hard-input');
+      const submitEl = shadow.getElementById('fm-hard-submit');
+      const subEl = shadow.getElementById('fm-hard-sub');
+
+      const syncHardBtn = () => {
+        const matched = targetCode && inputEl.value === targetCode;
+        if (secsLeft > 0) {
+          submitEl.disabled = true;
+          submitEl.textContent = `Wait ${secsLeft}s…`;
+        } else if (!matched) {
+          submitEl.disabled = true;
+          submitEl.textContent = 'Type exact code';
+        } else {
+          submitEl.disabled = false;
+          submitEl.textContent = `Start ${hardPauseDur}m Pause`;
+        }
+      };
+
+      hardBtn.addEventListener('click', () => {
+        chrome.runtime.sendMessage({ type: 'REQUEST_HARD_PAUSE_CHALLENGE' }, (res) => {
+          if (!res?.ok) return;
+          host.dataset.hardTaskOpen = '1';
+          targetCode = res.code;
+          secsLeft = res.cooldownSec || 25;
+          codeEl.textContent = targetCode;
+          inputEl.value = '';
+          hardBox.classList.add('open');
+          hardBtn.style.display = 'none';
+          syncHardBtn();
+          inputEl.focus();
+
+          if (hardTimer) clearInterval(hardTimer);
+          hardTimer = setInterval(() => {
+            secsLeft = Math.max(0, secsLeft - 1);
+            syncHardBtn();
+            if (secsLeft === 0) {
+              clearInterval(hardTimer);
+              hardTimer = null;
+            }
+          }, 1000);
+        });
+      });
+
+      inputEl.addEventListener('paste', (e) => e.preventDefault());
+      inputEl.addEventListener('input', syncHardBtn);
+
+      shadow.getElementById('fm-hard-cancel').addEventListener('click', () => {
+        if (hardTimer) clearInterval(hardTimer);
+        host.dataset.hardTaskOpen = '0';
+        hardBox.classList.remove('open');
+        hardBtn.style.display = '';
+      });
+
+      submitEl.addEventListener('click', () => {
+        if (secsLeft > 0 || inputEl.value !== targetCode) return;
+        chrome.runtime.sendMessage({ type: 'START_HARD_PAUSE', code: inputEl.value }, (res) => {
+          if (res?.ok) {
+            if (hardTimer) clearInterval(hardTimer);
+            host.dataset.hardTaskOpen = '0';
+            evaluateAndApply();
+          } else if (subEl) {
+            subEl.textContent = res?.error || 'Could not start pause. Try again.';
           }
         });
       });

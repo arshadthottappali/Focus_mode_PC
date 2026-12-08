@@ -18,13 +18,15 @@
       </div>
 
       <nav class="nav">
-        <button class="nav-btn active" data-tab="schedules">Schedules &amp; Blocking</button>
-        <button class="nav-btn" data-tab="sites">Feeds &amp; Sites</button>
-        <button class="nav-btn" data-tab="usage">Usage Limits</button>
-        <button class="nav-btn" data-tab="strict">Strict Mode &amp; Breaks</button>
+        <button class="nav-btn active" data-tab="schedules">Schedules &amp; Sites</button>
+        <button class="nav-btn" data-tab="sites">Social Feeds</button>
+        <button class="nav-btn" data-tab="usage">Daily Time Limits</button>
+        <button class="nav-btn" data-tab="strict">Strictness &amp; Breaks</button>
         <button class="nav-btn" data-tab="artwork">Calm Pictures</button>
         <button class="nav-btn" data-tab="stats">Usage Stats</button>
       </nav>
+
+      <a class="welcome-link" href="../welcome/welcome.html">✦ 30-Second Setup Guide</a>
 
       <div class="sidebar-note" id="strictBanner"></div>
 
@@ -46,7 +48,7 @@
         <div class="section-head">
           <div>
             <h2>Focus Schedules</h2>
-            <p>Automatically hide feeds and block sites on recurring days and hours. Overnight windows (e.g. 22:00–07:00) are supported.</p>
+            <p>Automatically clean social feeds and block distracting websites during your work or study hours. Overnight windows (e.g. 22:00–07:00) work too.</p>
           </div>
           <button class="btn btn-primary" id="addScheduleBtn">+ Add Schedule</button>
         </div>
@@ -62,7 +64,7 @@
 
         <div class="card">
           <h3>Blocked Websites</h3>
-          <p class="muted">Used in Blocklist Mode. Supports domains (<code>reddit.com</code>, <code>facebook.com</code>) or paths (<code>twitch.tv/directory</code>).</p>
+          <p class="muted">Blocked during focus hours. Add any domain (<code>reddit.com</code>, <code>facebook.com</code>) or specific page path (<code>twitch.tv/directory</code>).</p>
           <div class="inline-form">
             <input type="text" id="homeNewBlockedSite" class="input" placeholder="e.g. facebook.com" />
             <button class="btn btn-primary" id="homeAddBlockedSiteBtn">Add</button>
@@ -87,118 +89,124 @@
       <section class="tab-panel" id="tab-sites">
         <div class="section-head">
           <div>
-            <h2>Feeds &amp; Websites</h2>
-            <p>Surgically hide distracting feeds on YouTube and Instagram, or lock down entire websites.</p>
+            <h2>Clean Social Feeds &amp; Websites</h2>
+            <p>Keep Search, tutorials, and Direct Messages working while hiding endless scrolling feeds.</p>
           </div>
         </div>
 
         <div class="card">
-          <h3>Blocking Mode</h3>
+          <h3>How Focus Mode Blocks Websites</h3>
           <div class="radio-group">
             <label class="radio-card">
               <input type="radio" name="blockingMode" value="blocklist" />
               <div>
-                <strong>Blocklist Mode</strong>
-                <span>Hide selected feeds and block only the websites you list below.</span>
+                <strong>Block Chosen Distractions (Recommended)</strong>
+                <span>Clean selected social feeds and block only the websites you list below.</span>
               </div>
             </label>
             <label class="radio-card">
               <input type="radio" name="blockingMode" value="allowlist" />
               <div>
-                <strong>Allowlist Mode (Strictest)</strong>
-                <span>Block the entire web except domains in your Allowed Domains list.</span>
+                <strong>Allow Work Sites Only (Strictest)</strong>
+                <span>Block every website except the ones in your Allowed Websites list.</span>
               </div>
             </label>
           </div>
         </div>
 
         <div class="card">
-          <h3>Surgical Feed &amp; Distraction Hiding</h3>
+          <h3>Clean Social Feeds (Keep Search &amp; Messages)</h3>
           <div class="toggle-grid">
             <label class="toggle-row">
               <div>
                 <strong>YouTube Home Feed</strong>
-                <span>Replaces the home grid with calm art while keeping search usable.</span>
+                <span>Replaces the YouTube home grid with calm art while keeping Search usable.</span>
               </div>
               <input type="checkbox" id="feed-youtubeHome" />
             </label>
             <label class="toggle-row">
               <div>
                 <strong>YouTube Shorts</strong>
-                <span>Hides Shorts shelves, sidebar tab, and blocks /shorts/ pages.</span>
+                <span>Hides Shorts shelves, the Shorts tab, and blocks /shorts/ pages.</span>
               </div>
               <input type="checkbox" id="feed-youtubeShorts" />
             </label>
             <label class="toggle-row">
               <div>
-                <strong>YouTube Watch-Page Recommendations</strong>
-                <span>Hides the right-hand recommended videos sidebar &amp; end-screen cards while watching tutorials.</span>
-              </div>
-              <input type="checkbox" id="feed-youtubeRecommendations" />
-            </label>
-            <label class="toggle-row">
-              <div>
-                <strong>YouTube Comments</strong>
-                <span>Hides comment threads below YouTube videos.</span>
-              </div>
-              <input type="checkbox" id="feed-youtubeComments" />
-            </label>
-            <label class="toggle-row">
-              <div>
-                <strong>Block All of YouTube</strong>
-                <span>Locks the entire youtube.com domain during active focus.</span>
-              </div>
-              <input type="checkbox" id="feed-youtubeFullSite" />
-            </label>
-            <label class="toggle-row">
-              <div>
                 <strong>Instagram Home Feed</strong>
-                <span>Hides the main feed while leaving DMs accessible.</span>
+                <span>Hides the main Instagram feed while leaving Direct Messages open.</span>
               </div>
               <input type="checkbox" id="feed-instagramFeed" />
             </label>
             <label class="toggle-row">
               <div>
                 <strong>Instagram Reels</strong>
-                <span>Blocks /reels/ and /reel/ pages.</span>
+                <span>Blocks /reels/ and /reel/ infinite video pages.</span>
               </div>
               <input type="checkbox" id="feed-instagramReels" />
             </label>
-            <label class="toggle-row">
-              <div>
-                <strong>Instagram Explore</strong>
-                <span>Blocks the /explore/ discovery page.</span>
-              </div>
-              <input type="checkbox" id="feed-instagramExplore" />
-            </label>
-            <label class="toggle-row">
-              <div>
-                <strong>Block All of Instagram</strong>
-                <span>Locks the entire instagram.com domain during active focus.</span>
-              </div>
-              <input type="checkbox" id="feed-instagramFullSite" />
-            </label>
-            <label class="toggle-row">
-              <div>
-                <strong>LinkedIn Home Feed</strong>
-                <span>Hides the LinkedIn feed while keeping Jobs, Messaging &amp; Search working.</span>
-              </div>
-              <input type="checkbox" id="feed-linkedinFeed" />
-            </label>
-            <label class="toggle-row">
-              <div>
-                <strong>X / Twitter Home Feed</strong>
-                <span>Hides the "For You" / Home timeline while keeping Search &amp; DMs usable (remove x.com from Blocked Websites to use partial mode).</span>
-              </div>
-              <input type="checkbox" id="feed-xFeed" />
-            </label>
           </div>
+
+          <details class="more-feeds">
+            <summary>More feed controls (YouTube Sidebar/Comments, LinkedIn, X &amp; Full-Site Locks)</summary>
+            <div class="toggle-grid more-feeds-body">
+              <label class="toggle-row">
+                <div>
+                  <strong>YouTube Watch-Page Recommendations</strong>
+                  <span>Hides the right-hand recommended videos sidebar &amp; end-screen cards while watching tutorials.</span>
+                </div>
+                <input type="checkbox" id="feed-youtubeRecommendations" />
+              </label>
+              <label class="toggle-row">
+                <div>
+                  <strong>YouTube Comments</strong>
+                  <span>Hides comment threads below YouTube videos.</span>
+                </div>
+                <input type="checkbox" id="feed-youtubeComments" />
+              </label>
+              <label class="toggle-row">
+                <div>
+                  <strong>Instagram Explore</strong>
+                  <span>Blocks the /explore/ discovery grid.</span>
+                </div>
+                <input type="checkbox" id="feed-instagramExplore" />
+              </label>
+              <label class="toggle-row">
+                <div>
+                  <strong>LinkedIn Home Feed</strong>
+                  <span>Hides the LinkedIn feed while keeping Jobs, Messaging &amp; Search working.</span>
+                </div>
+                <input type="checkbox" id="feed-linkedinFeed" />
+              </label>
+              <label class="toggle-row">
+                <div>
+                  <strong>X / Twitter Home Feed</strong>
+                  <span>Hides the Home timeline while keeping Search &amp; DMs usable (remove x.com from Blocked Websites to use partial mode).</span>
+                </div>
+                <input type="checkbox" id="feed-xFeed" />
+              </label>
+              <label class="toggle-row">
+                <div>
+                  <strong>Block All of YouTube</strong>
+                  <span>Locks the entire youtube.com website during focus hours.</span>
+                </div>
+                <input type="checkbox" id="feed-youtubeFullSite" />
+              </label>
+              <label class="toggle-row">
+                <div>
+                  <strong>Block All of Instagram</strong>
+                  <span>Locks the entire instagram.com website during focus hours.</span>
+                </div>
+                <input type="checkbox" id="feed-instagramFullSite" />
+              </label>
+            </div>
+          </details>
         </div>
 
         <div class="two-col">
           <div class="card">
             <h3>Blocked Websites</h3>
-            <p class="muted">Used in Blocklist Mode. Supports domains (<code>reddit.com</code>) or paths (<code>twitch.tv/directory</code>).</p>
+            <p class="muted">Used when blocking chosen distractions. Supports domains (<code>reddit.com</code>) or paths (<code>twitch.tv/directory</code>).</p>
             <div class="inline-form">
               <input type="text" id="newBlockedSite" class="input" placeholder="e.g. reddit.com" />
               <button class="btn btn-primary" id="addBlockedSiteBtn">Add</button>
@@ -207,8 +215,8 @@
           </div>
 
           <div class="card">
-            <h3>Allowed Websites</h3>
-            <p class="muted">Used in Allowlist Mode. Everything not listed here is blocked.</p>
+            <h3>Allowed Work Websites</h3>
+            <p class="muted">Used only in “Allow Work Sites Only” mode. Everything else is blocked.</p>
             <div class="inline-form">
               <input type="text" id="newAllowedSite" class="input" placeholder="e.g. github.com" />
               <button class="btn btn-primary" id="addAllowedSiteBtn">Add</button>
@@ -220,8 +228,8 @@
         <div class="card">
           <div class="rule-top">
             <div>
-              <h3>Mindful Intention Pause (“one sec” Breathing Mode)</h3>
-              <p class="muted">Instead of a hard block, opening these sites shows a calm breathing pause so you break autopilot before continuing (10m pass).</p>
+              <h3>Breathing Pause Before Opening (“one sec” Mode)</h3>
+              <p class="muted">Instead of blocking completely, opening these sites shows a calm breathing pause so you break autopilot before continuing (10m pass).</p>
             </div>
             <div class="field-row" style="min-width: 130px;">
               <label for="mindfulPauseSec">Pause (seconds)</label>
@@ -240,10 +248,10 @@
       <section class="tab-panel" id="tab-usage">
         <div class="section-head">
           <div>
-            <h2>Usage-Based Lockouts</h2>
-            <p>Automatically lock a website for the rest of the day once you exceed your daily time or visit budget (Lock Me Out style).</p>
+            <h2>Daily Time Limits</h2>
+            <p>Automatically block a website for the rest of the day once you hit your daily minutes or visits budget.</p>
           </div>
-          <button class="btn btn-primary" id="addUsageRuleBtn">+ Add Rule</button>
+          <button class="btn btn-primary" id="addUsageRuleBtn">+ Add Daily Limit</button>
         </div>
 
         <div id="usageRulesList" class="stack"></div>
@@ -253,25 +261,25 @@
       <section class="tab-panel" id="tab-strict">
         <div class="section-head">
           <div>
-            <h2>Strict Mode &amp; Breaks</h2>
-            <p>Prevent impulsive disabling during active schedules or Detox sessions. Stricter edits remain allowed; lenient edits are blocked.</p>
+            <h2>Strictness &amp; Breaks</h2>
+            <p>Protect your focus from impulse clicks while keeping sensible break options so you never feel forced to uninstall.</p>
           </div>
         </div>
 
         <div class="card">
-          <h3>Circumvention Protection</h3>
+          <h3>Self-Control Lock (Strict Mode)</h3>
           <label class="toggle-row">
             <div>
-              <strong>Enable Strict Mode</strong>
-              <span>Locks the toolbar Off switch and prevents relaxing active schedules, sites, or limits.</span>
+              <strong>Lock Settings During Active Focus</strong>
+              <span>Prevents turning Focus Mode off on impulse during active schedules or timers. Adding stricter rules stays allowed.</span>
             </div>
             <input type="checkbox" id="strictEnabled" />
           </label>
 
           <div class="field-row">
-            <label for="unlockMethod">Early-Exit Unlock Method</label>
+            <label for="unlockMethod">How to Unlock Early If Needed</label>
             <select id="unlockMethod" class="input">
-              <option value="challenge">Typing Challenge + Cooldown (Friction)</option>
+              <option value="challenge">Typing Challenge + Cooldown Wait (Recommended)</option>
               <option value="pin">PIN / Passphrase Protection</option>
               <option value="none">Unbreakable (No early exit until timer ends)</option>
             </select>
@@ -299,21 +307,21 @@
         </div>
 
         <div class="card">
-          <h3>Built-in Breaks</h3>
+          <h3>Breaks &amp; Emergency Pause</h3>
           <label class="toggle-row">
             <div>
-              <strong>Allow Emergency Breaks</strong>
-              <span>Short capped passes directly from the calm screen or popup.</span>
+              <strong>Quick 5-Minute Breaks</strong>
+              <span>Short 1-click passes directly from the calm screen or toolbar popup.</span>
             </div>
             <input type="checkbox" id="emergencyEnabled" />
           </label>
           <div class="two-col-tight">
             <div class="field-row">
-              <label for="emergencyDuration">Break Duration (minutes)</label>
+              <label for="emergencyDuration">Quick Break Length (minutes)</label>
               <input type="number" id="emergencyDuration" class="input" min="1" max="30" />
             </div>
             <div class="field-row">
-              <label for="emergencyMax">Max Breaks Per Day</label>
+              <label for="emergencyMax">Quick Breaks Per Day</label>
               <input type="number" id="emergencyMax" class="input" min="0" max="10" />
             </div>
           </div>
@@ -322,7 +330,23 @@
 
           <label class="toggle-row">
             <div>
-              <strong>Periodic Automatic Breaks</strong>
+              <strong>15-Minute Hard-Task Pause (After Quick Breaks Run Out)</strong>
+              <span>Appears once your quick breaks are used up. Requires typing a 44-character random code (no copy-paste) + a 25s wait, then pauses blocking and automatically resumes Focus Mode after 15 minutes.</span>
+            </div>
+            <input type="checkbox" id="hardPauseEnabled" />
+          </label>
+          <div class="two-col-tight">
+            <div class="field-row">
+              <label for="hardPauseDuration">Hard-Task Pause Length (minutes)</label>
+              <input type="number" id="hardPauseDuration" class="input" min="5" max="30" />
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <label class="toggle-row">
+            <div>
+              <strong>Automatic Pomodoro-Style Breaks</strong>
               <span>Automatically pause focus on a repeating cycle (e.g. 5 min break every 55 min).</span>
             </div>
             <input type="checkbox" id="periodicEnabled" />
@@ -340,9 +364,9 @@
         </div>
 
         <div class="card info-card">
-          <h3>Tip: Hardening Chrome</h3>
+          <h3>Tip: Pin to Toolbar &amp; Incognito Protection</h3>
           <p class="muted">
-            To prevent bypassing Focus Mode in Incognito windows, open <code>chrome://extensions</code>, click <strong>Details</strong> on Focus Mode, and enable <strong>Allow in Incognito</strong>.
+            Click the <strong>🧩 Extensions</strong> icon in Chrome’s top-right toolbar and click <strong>📌 Pin</strong> next to Focus Mode. To keep distractions blocked in Private windows too, open <code>chrome://extensions</code> → <strong>Details</strong> on Focus Mode → turn on <strong>Allow in Incognito</strong>.
           </p>
         </div>
       </section>
@@ -404,7 +428,7 @@
             <strong class="kpi-val" id="kpiTodayOpens">0</strong>
           </div>
           <div class="kpi">
-            <span class="kpi-label">Completed Detoxes</span>
+            <span class="kpi-label">Completed Focus Timers</span>
             <strong class="kpi-val" id="kpiDetoxCount">0</strong>
           </div>
         </div>

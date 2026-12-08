@@ -571,7 +571,54 @@ export function validateStrictSettingsChange(oldSettings, newSettings, runtime, 
     return { allowed: false, reason: 'Cannot widen periodic breaks during a strict lockout.' };
   }
 
+  if (
+    (!prev.breaks.hardPauseEnabled && next.breaks.hardPauseEnabled) ||
+    next.breaks.hardPauseDurationMin > prev.breaks.hardPauseDurationMin ||
+    next.breaks.hardPauseCodeLength < prev.breaks.hardPauseCodeLength ||
+    next.breaks.hardPauseCooldownSec < prev.breaks.hardPauseCooldownSec
+  ) {
+    return { allowed: false, reason: 'Cannot make the 15-minute Hard-Task Pause easier during a strict lockout.' };
+  }
+
   return { allowed: true };
+}
+
+/**
+ * Compute a plain-English hint showing when the user's next scheduled focus window starts.
+ */
+export function getNextScheduleText(settings, now = new Date()) {
+  const s = mergeSettings(settings);
+  if (!s.masterEnabled) return 'Schedules paused';
+  const enabledSchedules = (s.schedules || []).filter((sc) => sc && sc.enabled && Array.isArray(sc.days) && sc.days.length > 0);
+  if (enabledSchedules.length === 0) return 'No recurring schedule set';
+
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const todayDay = now.getDay();
+
+  let bestDeltaMin = Infinity;
+  let bestLabel = '';
+
+  for (const sc of enabledSchedules) {
+    const startMin = parseTimeToMinutes(sc.startTime);
+    for (let offset = 0; offset <= 7; offset++) {
+      const checkDay = (todayDay + offset) % 7;
+      if (!sc.days.includes(checkDay)) continue;
+      if (offset === 0 && startMin <= nowMin) continue;
+      const delta = offset * 1440 + (startMin - nowMin);
+      if (delta > 0 && delta < bestDeltaMin) {
+        bestDeltaMin = delta;
+        const d = new Date(now);
+        d.setDate(d.getDate() + offset);
+        d.setHours(Math.floor(startMin / 60), startMin % 60, 0, 0);
+        const timeStr = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        const dayPrefix = offset === 0 ? 'Today' : offset === 1 ? 'Tomorrow' : dayNames[checkDay];
+        bestLabel = `Next focus: ${dayPrefix} at ${timeStr}`;
+      }
+    }
+  }
+
+  return bestLabel || 'Free time';
 }
 
 const SAFE_DATA_IMAGE_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;

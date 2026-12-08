@@ -85,13 +85,13 @@ function renderSidebar() {
   const banner = document.getElementById('strictBanner');
   if (focusState.isStrictLocked) {
     banner.textContent =
-      'Strict Mode is locked right now. You can add stricter rules, but lenient changes are blocked until the lockout ends.';
+      'Self-Control Lock is active right now. You can add stricter rules, while relaxing changes wait until your focus window ends.';
   } else if (settings.strictMode.enabled) {
     banner.textContent =
-      'Strict Mode is armed and will lock lenient edits as soon as a schedule or Detox begins.';
+      'Self-Control Lock is ready and will protect your settings as soon as a schedule or focus timer starts.';
   } else {
     banner.textContent =
-      'Strict Mode is off. Enable it under "Strict Mode & Breaks" for tamper resistance.';
+      'Self-Control Lock is off. Turn it on under "Strictness & Breaks" if you want impulse protection.';
   }
 }
 
@@ -440,6 +440,8 @@ function renderStrictAndBreaks() {
   document.getElementById('emergencyEnabled').checked = Boolean(br.emergencyEnabled);
   document.getElementById('emergencyDuration').value = br.emergencyDurationMin || 5;
   document.getElementById('emergencyMax').value = br.emergencyMaxPerDay ?? 2;
+  document.getElementById('hardPauseEnabled').checked = br.hardPauseEnabled !== false;
+  document.getElementById('hardPauseDuration').value = br.hardPauseDurationMin || 15;
   document.getElementById('periodicEnabled').checked = Boolean(br.periodicEnabled);
   document.getElementById('periodicWork').value = br.periodicWorkMin || 55;
   document.getElementById('periodicBreak').value = br.periodicBreakMin || 5;
@@ -482,7 +484,7 @@ document.getElementById('savePinBtn').addEventListener('click', async () => {
   saveSettings(next, 'Strict Mode PIN saved');
 });
 
-['emergencyEnabled', 'periodicEnabled'].forEach((id) => {
+['emergencyEnabled', 'hardPauseEnabled', 'periodicEnabled'].forEach((id) => {
   document.getElementById(id).addEventListener('change', (e) => {
     const next = structuredClone(stateData.settings);
     next.breaks[id] = e.target.checked;
@@ -493,13 +495,19 @@ document.getElementById('savePinBtn').addEventListener('click', async () => {
 document.getElementById('emergencyDuration').addEventListener('change', (e) => {
   const next = structuredClone(stateData.settings);
   next.breaks.emergencyDurationMin = Math.max(1, Math.min(30, Number(e.target.value) || 5));
-  saveSettings(next, 'Emergency break updated');
+  saveSettings(next, 'Quick break updated');
 });
 
 document.getElementById('emergencyMax').addEventListener('change', (e) => {
   const next = structuredClone(stateData.settings);
   next.breaks.emergencyMaxPerDay = Math.max(0, Math.min(10, Number(e.target.value) || 0));
-  saveSettings(next, 'Emergency break limit updated');
+  saveSettings(next, 'Quick break limit updated');
+});
+
+document.getElementById('hardPauseDuration').addEventListener('change', (e) => {
+  const next = structuredClone(stateData.settings);
+  next.breaks.hardPauseDurationMin = Math.max(5, Math.min(30, Number(e.target.value) || 15));
+  saveSettings(next, 'Hard-Task Pause duration updated');
 });
 
 document.getElementById('periodicWork').addEventListener('change', (e) => {

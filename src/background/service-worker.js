@@ -48,12 +48,35 @@ async function setTracking(next) {
   }
 }
 
-// One-time challenge issued by the service worker for Strict Mode friction unlock
-let pendingChallenge = null;
+let sessionMem = {};
+
+async function getSessionItem(key) {
+  try {
+    if (chrome.storage?.session) {
+      const data = await chrome.storage.session.get(key);
+      if (data && key in data) return data[key];
+    }
+  } catch {
+    // fallback
+  }
+  return sessionMem[key] || null;
+}
+
+async function setSessionItem(key, val) {
+  sessionMem[key] = val;
+  try {
+    if (chrome.storage?.session) {
+      if (val === null) await chrome.storage.session.remove(key);
+      else await chrome.storage.session.set({ [key]: val });
+    }
+  } catch {
+    // fallback
+  }
+}
 
 /**
- * Only allow privileged extension messages from our own popup/options pages (never from web content scripts).
- * Note: options_page runs in a browser tab so sender.tab IS defined for options.html;
+ * Only allow privileged extension messages from our own popup/options/welcome pages (never from web content scripts).
+ * Note: options_page and welcome.html run in a browser tab so sender.tab IS defined;
  * sender.url starting with our chrome-extension://<id>/ origin guarantees it is an extension page.
  */
 function isExtensionPageSender(sender) {
@@ -98,6 +121,7 @@ async function verifyUnlockProof(proof, settings) {
     return { ok: false, error: 'Incorrect Strict Mode PIN.' };
   }
   if (sm.unlockMethod === 'challenge') {
+    const pendingChallenge = await getSessionItem('pendingChallenge');
     if (!pendingChallenge || proof.type !== 'challenge') {
       return { ok: false, error: 'No active unlock challenge. Please request a new one.' };
     }
@@ -109,8 +133,7 @@ async function verifyUnlockProof(proof, settings) {
     if (proof.code !== pendingChallenge.code) {
       return { ok: false, error: 'Challenge code does not match.' };
     }
-    // Single-use: invalidate immediately after verification
-    pendingChallenge = null;
+    await setSessionItem('pendingChallenge', null);
     return { ok: true };
   }
   return { ok: false, error: 'Unsupported unlock method.' };
@@ -303,7 +326,7 @@ async function cleanupExpiredTimers() {
   await updateBadge(settings, runtime);
 }
 
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async (details) => {
   const data = await chrome.storage.local.get(['settings', 'runtime']);
   if (!data.settings) {
     await chrome.storage.local.set({ settings: structuredClone(DEFAULT_SETTINGS) });
@@ -314,6 +337,10 @@ chrome.runtime.onInstalled.addListener(async () => {
   await chrome.alarms.create(ALARM_TICK, { periodInMinutes: 0.5 });
   await cleanupExpiredTimers();
   await syncActiveTab();
+
+  if (details?.reason === 'install') {
+    await chrome.tabs.create({ url: chrome.runtime.getURL('src/welcome/welcome.html') });
+  }
 });
 
 chrome.runtime.onStartup.addListener(async () => {
@@ -409,11 +436,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (type === 'START_EMERGENCY_BREAK') {
       const state = getFocusState(settings, runtime, now);
       if (!settings.breaks.emergencyEnabled) {
-        sendResponse({ ok: false, error: 'Emergency breaks are disabled in settings.' });
+        sendResponse({ ok: false, error: 'Quick breaks are disabled in settings.' });
         return;
       }
       if (state.emergencyRemaining <= 0) {
-        sendResponse({ ok: false, error: 'No emergency breaks remaining today.' });
+        sendResponse({ ok: false, error: 'All quick 5m breaks used today. Use the 15m Hard-Task Pause instead.' });
         return;
       }
       const durationMin = Math.max(1, Math.min(30, Number(settings.breaks.emergencyDurationMin) || 5));
@@ -432,7 +459,55 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return;
     }
 
-    // All remaining messages are privileged and MUST come from popup/options pages
+    if (type === 'REQUEST_HARD_PAUSE_CHALLENGE') {
+      if (settings.breaks.hardPauseEnabled === false) {
+        sendResponse({ ok: false, error: '15-minute pauses are disabled in settings.' });
+        return;
+      }
+      const length = Math.max(24, Math.min(80, Number(settings.breaks.hardPauseCodeLength) || 44));
+      const cooldownSec = Math.max(10, Math.min(120, Number(settings.breaks.hardPauseCooldownSec) || 25));
+      const durationMin = Math.max(5, Math.min(60, Number(settings.breaks.hardPauseDurationMin) || 15));
+      const code = generateChallengeString(length);
+      await setSessionItem('pendingHardPause', { code, issuedAt: Date.now() });
+      sendResponse({ ok: true, code, cooldownSec, durationMin });
+      return;
+    }
+
+    if (type === 'START_HARD_PAUSE') {
+      if (settings.breaks.hardPauseEnabled === false) {
+        sendResponse({ ok: false, error: '15-minute pauses are disabled in settings.' });
+        return;
+      }
+      const pending = await getSessionItem('pendingHardPause');
+      if (!pending) {
+        sendResponse({ ok: false, error: 'Challenge expired. Please open the task again.' });
+        return;
+      }
+      const cooldownMs = Math.max(10, Number(settings.breaks.hardPauseCooldownSec) || 25) * 1000;
+      if (Date.now() - pending.issuedAt < cooldownMs) {
+        sendResponse({ ok: false, error: 'Please wait for the countdown timer to finish.' });
+        return;
+      }
+      if (msg.code !== pending.code) {
+        sendResponse({ ok: false, error: 'Typed code does not match.' });
+        return;
+      }
+      await setSessionItem('pendingHardPause', null);
+      const durationMin = Math.max(5, Math.min(60, Number(settings.breaks.hardPauseDurationMin) || 15));
+      const startedAt = Date.now();
+      runtime.activeBreak = {
+        startedAt,
+        endsAt: startedAt + durationMin * 60 * 1000,
+        type: 'hard-pause'
+      };
+      await saveRuntime(runtime);
+      await chrome.alarms.create(ALARM_BREAK_END, { when: runtime.activeBreak.endsAt });
+      await updateBadge(settings, runtime);
+      sendResponse({ ok: true, runtime, focusState: getFocusState(settings, runtime) });
+      return;
+    }
+
+    // All remaining messages are privileged and MUST come from popup/options/welcome pages
     if (!isExtensionPageSender(sender)) {
       sendResponse({ ok: false, error: 'Privileged action denied from content script.' });
       return;
@@ -452,7 +527,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const length = settings.strictMode?.challengeLength || 36;
         const cooldownSec = settings.strictMode?.challengeCooldownSec || 20;
         const code = generateChallengeString(length);
-        pendingChallenge = { code, issuedAt: Date.now() };
+        await setSessionItem('pendingChallenge', { code, issuedAt: Date.now() });
         sendResponse({ ok: true, code, cooldownSec });
         return;
       }
