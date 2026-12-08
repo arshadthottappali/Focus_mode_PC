@@ -6,6 +6,8 @@
 - Chrome Web Store ID: `inbkpfijjhgphphmgochpgaelghlkafg`
 - Official Website: https://arshadthottappali.github.io/Focus_mode_PC/
 - Guide — Block YouTube Shorts Without Breaking Search: https://arshadthottappali.github.io/Focus_mode_PC/block-youtube-shorts.html
+- Guide — Hide Instagram Feed & Reels While Keeping DMs Open: https://arshadthottappali.github.io/Focus_mode_PC/hide-instagram-feed-reels-chrome.html
+- Guide — Lock Me Out & Digital Detox Equivalent for PC / Chrome: https://arshadthottappali.github.io/Focus_mode_PC/lock-me-out-for-pc-chrome.html
 - Comparison — Free Open-Source BlockSite & Opal Alternative: https://arshadthottappali.github.io/Focus_mode_PC/free-blocksite-alternative.html
 - Source Code (MIT Open Source): https://github.com/arshadthottappali/Focus_mode_PC
 - AlternativeTo Listing: https://alternativeto.net/software/focus-mode-for-chrome/
