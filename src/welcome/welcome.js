@@ -189,6 +189,21 @@ document.getElementById('saveWelcomeBtn').addEventListener('click', async () => 
 });
 
 async function init() {
+  if (chrome.runtime.getURL('').startsWith('moz-extension:')) {
+    const h = document.getElementById('tipHeading');
+    const p1 = document.getElementById('tipPinBody');
+    const p2 = document.getElementById('tipPrivateBody');
+    if (h) h.textContent = 'One quick tip: Pin Focus Mode to your Firefox toolbar';
+    if (p1) {
+      p1.textContent =
+        'Click the 🧩 Extensions puzzle icon at the top-right of Firefox, click the ⚙️ gear next to Focus Mode, and select Pin to Toolbar so your timer and breaks stay one click away.';
+    }
+    if (p2) {
+      p2.textContent =
+        'Optional: Want protection in Private Windows too? Open about:addons → Focus Mode → turn on Run in Private Windows.';
+    }
+  }
+
   renderDays();
   renderSiteChips();
 

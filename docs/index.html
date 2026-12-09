@@ -13,15 +13,15 @@
   <script defer src="analytics.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Focus Mode — Free Chrome Extension for Site Blocking, YouTube Shorts &amp; Social Feeds</title>
-  <meta name="description" content="Free, open-source, 100% local Chrome extension that hides YouTube Home, Shorts, Recommendations &amp; Instagram/LinkedIn/X feeds on a 9–5 schedule or Focus timer — replaced with calm art, live countdown &amp; Strict Mode." />
+  <title>Focus Mode — Free Chrome &amp; Firefox Extension for Site Blocking, YouTube Shorts &amp; Social Feeds</title>
+  <meta name="description" content="Free, open-source, 100% local Chrome &amp; Firefox extension that hides YouTube Home, Shorts, Recommendations &amp; Instagram/LinkedIn/X feeds on a 9–5 schedule or Focus timer — replaced with calm art, live countdown &amp; Strict Mode." />
   <link rel="canonical" href="https://arshadthottappali.github.io/Focus_mode_PC/" />
   <link rel="icon" type="image/png" href="assets/icon-128.png" />
 
   <!-- Open Graph / Social -->
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Focus Mode — Calm Site Blocker, Shorts &amp; Feed Hider for Chrome" />
-  <meta property="og:description" content="100% free, open-source alternative to BlockSite, StayFocusd &amp; Opal. Hide distracting feeds, keep work tools usable, and lock in with Strict Mode." />
+  <meta property="og:title" content="Focus Mode — Calm Site Blocker, Shorts &amp; Feed Hider for Chrome &amp; Firefox" />
+  <meta property="og:description" content="100% free, open-source alternative to BlockSite, StayFocusd &amp; Opal for Chrome and Firefox Desktop. Hide distracting feeds, keep work tools usable, and lock in with Strict Mode." />
   <meta property="og:url" content="https://arshadthottappali.github.io/Focus_mode_PC/" />
   <meta property="og:image" content="https://arshadthottappali.github.io/Focus_mode_PC/assets/misty-lake.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -42,7 +42,7 @@
         "@type": "SoftwareApplication",
         "name": "Focus Mode: Site Blocker, Shorts & Feed Hider",
         "softwareVersion": "1.1.2",
-        "operatingSystem": "Chrome, Brave, Edge, Arc (Desktop)",
+        "operatingSystem": "Chrome, Firefox Desktop, Brave, Edge, Arc, Zen Browser, LibreWolf (Windows, macOS, Linux)",
         "applicationCategory": "BrowserApplication",
         "applicationSubCategory": "Productivity",
         "offers": {
@@ -51,23 +51,25 @@
           "priceCurrency": "USD"
         },
         "downloadUrl": "https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg",
+        "installUrl": "https://arshadthottappali.github.io/Focus_mode_PC/firefox.html",
         "codeRepository": "https://github.com/arshadthottappali/Focus_mode_PC",
         "sameAs": [
           "https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg",
+          "https://arshadthottappali.github.io/Focus_mode_PC/firefox.html",
           "https://github.com/arshadthottappali/Focus_mode_PC",
           "https://alternativeto.net/software/focus-mode-for-chrome/"
         ],
-        "description": "Free, open-source, local-only Chrome extension that hides YouTube Home, YouTube Shorts, Instagram/LinkedIn/X feeds and blocks distracting websites on recurring schedules, daily time limits, or focus timers with Strict Mode and a 15-minute Hard-Task emergency pause."
+        "description": "Free, open-source, local-only Chrome and Firefox Desktop extension that hides YouTube Home, YouTube Shorts, Instagram/LinkedIn/X feeds and blocks distracting websites on recurring schedules, daily time limits, or focus timers with Strict Mode and a 15-minute Hard-Task emergency pause."
       },
       {
         "@type": "FAQPage",
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "What is the best free Chrome extension alternative to BlockSite, StayFocusd, or Opal?",
+            "name": "What is the best free Chrome and Firefox extension alternative to BlockSite, StayFocusd, or Opal?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Focus Mode is 100% free and open source with unlimited blocked websites, recurring and overnight schedules, Allow Work Sites Only mode, Breathing Pause, and Strict Mode (PIN, typing challenge, or unbreakable timer) — with zero subscriptions or cloud accounts."
+              "text": "Focus Mode is 100% free and MIT open source for both Chrome and Firefox Desktop with unlimited blocked websites, recurring and overnight schedules, Allow Work Sites Only mode, Breathing Pause, and Strict Mode (PIN, typing challenge, or unbreakable timer) — with zero subscriptions or cloud accounts."
             }
           },
           {
@@ -75,7 +77,7 @@
             "name": "Can I block YouTube Shorts and the Home feed while keeping YouTube Search working for tutorials?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Focus Mode surgically hides YouTube Home, Shorts, Watch-Page Recommendations, and Comments while leaving YouTube Search and direct tutorial video links usable."
+              "text": "Yes. On both Chrome and Firefox Desktop, Focus Mode surgically hides YouTube Home, Shorts, Watch-Page Recommendations, and Comments while leaving YouTube Search and direct tutorial video links usable."
             }
           },
           {
@@ -83,7 +85,7 @@
             "name": "Does Focus Mode collect or share browsing data?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Focus Mode makes zero external network requests inside the extension. All schedules, PIN hashes, custom photos, and 365-day usage stats remain locally in chrome.storage.local."
+              "text": "No. Focus Mode makes zero external network requests inside the extension and declares Mozilla's data_collection_permissions: none. All schedules, PIN hashes, custom photos, and 365-day usage stats remain locally on your device."
             }
           }
         ]
@@ -106,6 +108,7 @@
       <nav class="nav-links" aria-label="Primary">
         <a href="#features" id="nav-features">Features</a>
         <a href="#compare" id="nav-compare">Compare</a>
+        <a href="firefox.html" id="nav-firefox" data-browser="firefox" data-cta="header_nav">Firefox</a>
         <a href="#guides" id="nav-guides">Guides</a>
         <a href="#faq" id="nav-faq">FAQ</a>
         <a href="privacy.html" id="nav-privacy">Privacy</a>
@@ -128,7 +131,7 @@
       <div class="container">
         <h1>Replace algorithmic feeds with quiet space until your work is done.</h1>
         <p class="hero-lead">
-          A 100% free, open-source Chrome extension that hides YouTube Home, Shorts &amp; social feeds on a 9–5 schedule, daily time limit, or focus timer — while keeping Search and Direct Messages working.
+          A 100% free, open-source extension for <strong>Chrome &amp; Firefox Desktop</strong> that hides YouTube Home, Shorts &amp; social feeds on a 9–5 schedule, daily time limit, or focus timer — while keeping Search and Direct Messages working.
         </p>
         <div class="hero-cta">
           <a
@@ -139,7 +142,16 @@
             target="_blank"
             rel="noopener noreferrer"
           >
-            Install from Chrome Web Store
+            Add to Chrome — Free
+          </a>
+          <a
+            href="firefox.html"
+            class="btn btn-secondary"
+            id="hero-firefox-btn"
+            data-cta="hero_firefox"
+            data-browser="firefox"
+          >
+            Firefox Desktop
           </a>
           <a
             href="https://github.com/arshadthottappali/Focus_mode_PC"
@@ -149,11 +161,11 @@
             target="_blank"
             rel="noopener noreferrer"
           >
-            View Open-Source Code
+            Open-Source Code
           </a>
         </div>
         <div class="hero-meta">
-          30-second setup · Zero ads · Zero accounts · 100% local storage · Works on Chrome, Brave, Edge &amp; Arc
+          30-second setup · Zero ads · Zero accounts · 100% local storage · Chrome, Firefox, Brave, Edge, Arc &amp; Zen
         </div>
 
         <!-- Interactive Live Preview -->
@@ -323,8 +335,13 @@
         </div>
 
         <div class="guide-cards">
+          <a href="firefox.html" class="guide-card" id="guide-card-fx" data-browser="firefox" data-cta="guides_card">
+            <h3>Focus Mode for Firefox Desktop (Zen, LibreWolf, Floorp)</h3>
+            <p>Native Firefox Manifest V3 edition with Mozilla’s <code>data_collection_permissions: ["none"]</code> guarantee and optional <code>policies.json</code> lock.</p>
+            <span class="guide-link-label">See Firefox Desktop guide →</span>
+          </a>
           <a href="block-youtube-shorts.html" class="guide-card" id="guide-card-yt">
-            <h3>How to Block YouTube Shorts on Chrome (Without Breaking Search)</h3>
+            <h3>How to Block YouTube Shorts (Without Breaking Search)</h3>
             <p>Keep coding lectures, docs, and study tutorials working 9–5 while removing the YouTube Home grid, Shorts tab, and sidebar rabbit holes.</p>
             <span class="guide-link-label">Read 2-minute setup guide →</span>
           </a>
@@ -334,12 +351,12 @@
             <span class="guide-link-label">See full feature breakdown →</span>
           </a>
           <a href="lock-me-out-for-pc-chrome.html" class="guide-card" id="guide-card-lmo">
-            <h3>Lock Me Out &amp; Digital Detox for PC / Chrome</h3>
+            <h3>Lock Me Out &amp; Digital Detox for PC (Chrome &amp; Firefox)</h3>
             <p>Use Lock Me Out or Digital Detox on Android? Get scheduled lockouts, daily budgets, asymmetric Strict Mode, and emergency breaks on desktop.</p>
             <span class="guide-link-label">See desktop setup →</span>
           </a>
           <a href="hide-instagram-feed-reels-chrome.html" class="guide-card" id="guide-card-ig">
-            <h3>Hide Instagram Feed &amp; Reels on Chrome (Keep DMs Open)</h3>
+            <h3>Hide Instagram Feed &amp; Reels (Keep Direct Messages Open)</h3>
             <p>Reply to Instagram Direct Messages, LinkedIn Jobs, and X DMs on your laptop without ever seeing an algorithmic feed.</p>
             <span class="guide-link-label">Read DMs-only guide →</span>
           </a>
@@ -364,11 +381,11 @@
           </div>
           <div class="faq-item">
             <h3>Does any browsing history ever leave my computer?</h3>
-            <p>Never. Focus Mode makes zero external network requests inside the extension. All schedules, salted PBKDF2 PIN hashes, custom photos, and 365-day usage stats stay strictly in <code>chrome.storage.local</code>.</p>
+            <p>Never. Focus Mode makes zero external network requests inside the extension and declares Mozilla's <code>data_collection_permissions: ["none"]</code>. All schedules, salted PBKDF2 PIN hashes, custom photos, and 365-day usage stats stay strictly in local browser storage.</p>
           </div>
           <div class="faq-item">
-            <h3>Can I make the extension completely unremovable in Chrome?</h3>
-            <p>Yes. Because Focus Mode is published on the Chrome Web Store (<code>inbkpfijjhgphphmgochpgaelghlkafg</code>), you can apply Chrome's official <code>ExtensionInstallForcelist</code> policy on Windows, macOS, or Linux — documented step-by-step in our GitHub README.</p>
+            <h3>Can I make Focus Mode completely unremovable in Chrome or Firefox?</h3>
+            <p>Yes. Both Chrome (<code>ExtensionInstallForcelist</code> for <code>inbkpfijjhgphphmgochpgaelghlkafg</code>) and Firefox Desktop (<code>policies.json</code> <code>ExtensionSettings</code> for <code>focus-mode@arshadthottappali.github.io</code>) support official OS-level policies — documented step-by-step in our GitHub README.</p>
           </div>
         </div>
       </div>
@@ -378,7 +395,7 @@
       <div class="container">
         <div class="cta-banner">
           <h2>Reclaim your 9–5 browser in 30 seconds.</h2>
-          <p>100% free forever. No account, no 6-site paywall, and zero browsing data ever leaves your computer.</p>
+          <p>100% free forever for Chrome &amp; Firefox Desktop. No account, no 6-site paywall, and zero browsing data ever leaves your computer.</p>
           <div class="hero-cta">
             <a
               href="https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg"
@@ -388,7 +405,16 @@
               target="_blank"
               rel="noopener noreferrer"
             >
-              Add Focus Mode to Chrome — Free
+              Add to Chrome — Free
+            </a>
+            <a
+              href="firefox.html"
+              class="btn btn-secondary"
+              id="bottom-firefox-btn"
+              data-cta="bottom_banner_firefox"
+              data-browser="firefox"
+            >
+              Get for Firefox Desktop
             </a>
             <a
               href="https://github.com/arshadthottappali/Focus_mode_PC"
@@ -416,9 +442,10 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div>Focus Mode — Free &amp; Open-Source Chrome Extension</div>
+      <div>Focus Mode — Free &amp; Open-Source Extension for Chrome &amp; Firefox</div>
       <div class="footer-links">
         <a href="https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg" id="footer-store-link" data-cta="footer" target="_blank" rel="noopener noreferrer">Chrome Web Store</a>
+        <a href="firefox.html" id="footer-firefox-link" data-cta="footer_firefox" data-browser="firefox">Firefox Desktop</a>
         <a href="block-youtube-shorts.html" id="footer-yt-guide">Block YouTube Shorts</a>
         <a href="free-blocksite-alternative.html" id="footer-alt-guide">BlockSite Alternative</a>
         <a href="https://github.com/arshadthottappali/Focus_mode_PC" id="footer-github-link" data-cta="footer" target="_blank" rel="noopener noreferrer">GitHub</a>

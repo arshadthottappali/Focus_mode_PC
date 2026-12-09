@@ -326,6 +326,11 @@ async function cleanupExpiredTimers() {
   await updateBadge(settings, runtime);
 }
 
+const IS_FIREFOX =
+  typeof chrome.runtime?.getURL === 'function' &&
+  chrome.runtime.getURL('').startsWith('moz-extension:');
+const TICK_PERIOD_MINUTES = IS_FIREFOX ? 1 : 0.5;
+
 chrome.runtime.onInstalled.addListener(async (details) => {
   const data = await chrome.storage.local.get(['settings', 'runtime']);
   if (!data.settings) {
@@ -334,7 +339,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   if (!data.runtime) {
     await chrome.storage.local.set({ runtime: structuredClone(DEFAULT_RUNTIME) });
   }
-  await chrome.alarms.create(ALARM_TICK, { periodInMinutes: 0.5 });
+  await chrome.alarms.create(ALARM_TICK, { periodInMinutes: TICK_PERIOD_MINUTES });
   await cleanupExpiredTimers();
   await syncActiveTab();
 
@@ -344,7 +349,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 });
 
 chrome.runtime.onStartup.addListener(async () => {
-  await chrome.alarms.create(ALARM_TICK, { periodInMinutes: 0.5 });
+  await chrome.alarms.create(ALARM_TICK, { periodInMinutes: TICK_PERIOD_MINUTES });
   await cleanupExpiredTimers();
   await syncActiveTab();
 });

@@ -35,7 +35,20 @@
     document.querySelectorAll('a[href*="chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg"]').forEach((link) => {
       link.addEventListener('click', () => {
         pushEvent('install_click', {
+          browser_target: 'chrome',
           cta_id: link.id || 'cws-link',
+          cta_location: link.dataset.cta || link.id || 'page',
+          cta_text: (link.textContent || '').trim().slice(0, 60)
+        });
+      });
+    });
+
+    // Track Firefox Add-ons / Firefox install CTAs
+    document.querySelectorAll('a[data-browser="firefox"], a[href*="addons.mozilla.org"]').forEach((link) => {
+      link.addEventListener('click', () => {
+        pushEvent('install_click', {
+          browser_target: 'firefox',
+          cta_id: link.id || 'firefox-link',
           cta_location: link.dataset.cta || link.id || 'page',
           cta_text: (link.textContent || '').trim().slice(0, 60)
         });

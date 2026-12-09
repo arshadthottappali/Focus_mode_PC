@@ -948,6 +948,14 @@ function renderAll() {
 }
 
 async function loadAndRender() {
+  if (chrome.runtime.getURL('').startsWith('moz-extension:')) {
+    const tipBody = document.getElementById('optTipBody');
+    if (tipBody) {
+      tipBody.textContent =
+        'Click the 🧩 Extensions icon in Firefox’s top-right toolbar → ⚙️ gear next to Focus Mode → Pin to Toolbar. To keep distractions blocked in Private Windows too, open about:addons → Focus Mode → allow Run in Private Windows.';
+    }
+  }
+
   const res = await send({ type: 'GET_STATE' });
   if (res.ok) {
     stateData = res;

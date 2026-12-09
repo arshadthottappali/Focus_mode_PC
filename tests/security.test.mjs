@@ -152,11 +152,49 @@ test('Static security audit: manifest, CSP hygiene, no eval/inline handlers, sen
   assert.ok(manifest.name.length <= 75, `manifest.name must be <= 75 chars (got ${manifest.name.length})`);
   assert.ok(manifest.description.length <= 132, `manifest.description must be <= 132 chars (got ${manifest.description.length})`);
 
-  // Ensure no .js or .html files are exposed as web_accessible_resources
-  for (const war of manifest.web_accessible_resources || []) {
-    for (const res of war.resources || []) {
-      assert.equal(/\.js$/i.test(res), false, `JS should not be web_accessible: ${res}`);
-      assert.equal(/\.html$/i.test(res), false, `HTML should not be web_accessible: ${res}`);
+  const fxManifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.firefox.json'), 'utf8'));
+  assert.equal(fxManifest.manifest_version, 3);
+  assert.equal(fxManifest.version, manifest.version, 'Chrome and Firefox manifests must have identical version');
+  assert.match(
+    fxManifest.browser_specific_settings?.gecko?.id || '',
+    /^[a-zA-Z0-9-._]+@[a-zA-Z0-9-._]+$/,
+    'Firefox manifest must declare a valid email-style gecko.id'
+  );
+  assert.ok(
+    parseFloat(fxManifest.browser_specific_settings?.gecko?.strict_min_version || '0') >= 140,
+    'Firefox strict_min_version must be >= 140.0 for built-in data_collection_permissions support'
+  );
+  assert.deepEqual(
+    fxManifest.browser_specific_settings?.gecko?.data_collection_permissions?.required,
+    ['none'],
+    'Firefox manifest must declare zero data collection (required: ["none"])'
+  );
+  assert.equal(
+    fxManifest.browser_specific_settings?.gecko?.data_collection_permissions?.has_previous_consent,
+    undefined,
+    'has_previous_consent is reserved by Mozilla AMO'
+  );
+  assert.equal(fxManifest.applications, undefined, 'Deprecated applications key must not be present in MV3');
+  assert.ok(Array.isArray(fxManifest.background?.scripts), 'Firefox MV3 manifest must declare background.scripts');
+  for (const scriptRel of fxManifest.background.scripts) {
+    assert.equal(fs.existsSync(path.join(ROOT, scriptRel)), true, `Missing Firefox background script: ${scriptRel}`);
+  }
+  assert.equal(
+    fs.existsSync(path.join(ROOT, fxManifest.options_ui?.page || '')),
+    true,
+    'Firefox options_ui.page must exist on disk'
+  );
+  for (const war of fxManifest.web_accessible_resources || []) {
+    assert.equal(war.use_dynamic_url, undefined, 'Chrome-only use_dynamic_url should be omitted in Firefox manifest');
+  }
+
+  // Ensure no .js or .html files are exposed as web_accessible_resources in either manifest
+  for (const m of [manifest, fxManifest]) {
+    for (const war of m.web_accessible_resources || []) {
+      for (const res of war.resources || []) {
+        assert.equal(/\.js$/i.test(res), false, `JS should not be web_accessible: ${res}`);
+        assert.equal(/\.html$/i.test(res), false, `HTML should not be web_accessible: ${res}`);
+      }
     }
   }
 
