@@ -189,15 +189,17 @@ function render() {
   if (entries.length === 0) {
     usageList.innerHTML = '<div class="empty-note">No tracked browsing yet today.</div>';
   } else {
-    usageList.innerHTML = '';
+    usageList.textContent = '';
     for (const item of entries.slice(0, 4)) {
       const row = document.createElement('div');
       row.className = 'usage-row';
-      row.innerHTML = `
-        <span class="usage-domain"></span>
-        <span class="usage-meta">${formatDuration(item.seconds)} · ${item.opens} opens</span>
-      `;
-      row.querySelector('.usage-domain').textContent = item.domain;
+      const domEl = document.createElement('span');
+      domEl.className = 'usage-domain';
+      domEl.textContent = item.domain;
+      const metaEl = document.createElement('span');
+      metaEl.className = 'usage-meta';
+      metaEl.textContent = `${formatDuration(item.seconds)} · ${item.opens} opens`;
+      row.append(domEl, metaEl);
       usageList.appendChild(row);
     }
   }

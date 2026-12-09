@@ -161,8 +161,8 @@ test('Static security audit: manifest, CSP hygiene, no eval/inline handlers, sen
     'Firefox manifest must declare a valid email-style gecko.id'
   );
   assert.ok(
-    parseFloat(fxManifest.browser_specific_settings?.gecko?.strict_min_version || '0') >= 140,
-    'Firefox strict_min_version must be >= 140.0 for built-in data_collection_permissions support'
+    parseFloat(fxManifest.browser_specific_settings?.gecko?.strict_min_version || '0') >= 142,
+    'Firefox strict_min_version must be >= 142.0 so AMO validates data_collection_permissions with zero warnings'
   );
   assert.deepEqual(
     fxManifest.browser_specific_settings?.gecko?.data_collection_permissions?.required,
@@ -215,6 +215,13 @@ test('Static security audit: manifest, CSP hygiene, no eval/inline handlers, sen
     assert.equal(/\beval\s*\(/.test(content), false, `eval() found in ${rel}`);
     assert.equal(/\bnew\s+Function\s*\(/.test(content), false, `new Function() found in ${rel}`);
     assert.equal(/\bdocument\.write\s*\(/.test(content), false, `document.write() found in ${rel}`);
+    if (file.endsWith('.js')) {
+      assert.equal(
+        /\.innerHTML\s*=\s*`[^`]*\$\{/.test(content),
+        false,
+        `Dynamic template-literal innerHTML (triggers Mozilla AMO warning) found in ${rel}`
+      );
+    }
     if (file.endsWith('.html')) {
       assert.equal(/\son[a-z]+\s*=/i.test(content), false, `Inline event handler found in ${rel}`);
       assert.equal(/<script[^>]+src=["']https?:/i.test(content), false, `Remote script found in ${rel}`);

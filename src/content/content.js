@@ -109,13 +109,16 @@
       leftOffset = window.innerWidth >= 1280 ? '275px' : window.innerWidth >= 688 ? '88px' : '0px';
     }
 
+    host.style.setProperty('--fm-top', topOffset);
+    host.style.setProperty('--fm-left', leftOffset);
+
     shadow.innerHTML = `
       <style>
         :host {
           all: initial;
           position: fixed;
-          top: ${topOffset};
-          left: ${leftOffset};
+          top: var(--fm-top, 0px);
+          left: var(--fm-left, 0px);
           right: 0;
           bottom: 0;
           z-index: 2147483640;
@@ -238,6 +241,7 @@
           border-top: 1px solid rgba(244, 241, 234, 0.14);
         }
         .hint {
+          display: none;
           margin: 0 0 18px 0;
           font-size: 12.5px;
           color: rgba(220, 233, 226, 0.72);
@@ -354,15 +358,11 @@
         <div class="countdown" id="fm-countdown">--:--</div>
         <p class="until" id="fm-until"></p>
         <p class="quote" id="fm-quote"></p>
-        ${isYtHome ? '<p class="hint">Need a specific tutorial? The YouTube search bar above still works.</p>' : ''}
-        ${isIgFeed ? '<p class="hint">Your home feed is hidden. Messages remain available on the left.</p>' : ''}
-        <div class="actions">
-          ${emergencyAllowed ? `<button class="btn-break" id="fm-break-btn">Take ${emergencyDur}m Quick Break (${emergencyRem} left today)</button>` : ''}
-          ${hardPauseAllowed ? `<button class="btn-break" id="fm-hard-pause-btn">Pause for ${hardPauseDur}m (Hard Task)</button>` : ''}
-        </div>
+        <p class="hint" id="fm-hint"></p>
+        <div class="actions" id="fm-actions"></div>
         <div class="hard-box" id="fm-hard-box">
-          <p class="hard-title">Quick 5m breaks used up — Complete task to pause for ${hardPauseDur} minutes</p>
-          <p class="hard-sub" id="fm-hard-sub">Type the exact code below (copy/paste disabled) and wait for the timer. Focus resumes automatically after ${hardPauseDur}m.</p>
+          <p class="hard-title" id="fm-hard-title"></p>
+          <p class="hard-sub" id="fm-hard-sub"></p>
           <div class="hard-code" id="fm-hard-code">Loading…</div>
           <input type="text" class="hard-input" id="fm-hard-input" placeholder="Type exact code here…" autocomplete="off" />
           <div class="hard-row">
@@ -380,6 +380,37 @@
     shadow.getElementById('fm-quote').textContent = `“${calmPicture.quote || 'Stay present.'}”`;
     shadow.getElementById('fm-until').textContent = endClock ? `Ends at ${endClock}` : '';
     shadow.getElementById('fm-caption').textContent = `${calmPicture.name || 'Calm Picture'} · Focus Mode`;
+    shadow.getElementById('fm-hard-title').textContent =
+      `Quick 5m breaks used up — Complete task to pause for ${hardPauseDur} minutes`;
+    shadow.getElementById('fm-hard-sub').textContent =
+      `Type the exact code below (copy/paste disabled) and wait for the timer. Focus resumes automatically after ${hardPauseDur}m.`;
+
+    const hintEl = shadow.getElementById('fm-hint');
+    if (isYtHome) {
+      hintEl.textContent = 'Need a specific tutorial? The YouTube search bar above still works.';
+      hintEl.style.display = 'block';
+    } else if (isIgFeed) {
+      hintEl.textContent = 'Your home feed is hidden. Messages remain available on the left.';
+      hintEl.style.display = 'block';
+    }
+
+    const actionsEl = shadow.getElementById('fm-actions');
+    if (emergencyAllowed) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn-break';
+      b.id = 'fm-break-btn';
+      b.textContent = `Take ${emergencyDur}m Quick Break (${emergencyRem} left today)`;
+      actionsEl.appendChild(b);
+    }
+    if (hardPauseAllowed) {
+      const hb = document.createElement('button');
+      hb.type = 'button';
+      hb.className = 'btn-break';
+      hb.id = 'fm-hard-pause-btn';
+      hb.textContent = `Pause for ${hardPauseDur}m (Hard Task)`;
+      actionsEl.appendChild(hb);
+    }
 
     const artToggleBtn = shadow.getElementById('fm-art-toggle');
     const cardEl = shadow.getElementById('fm-card');
@@ -614,12 +645,12 @@
       <div class="backdrop" id="fm-pause-bg"></div>
       <div class="scrim"></div>
       <div class="card">
-        <div class="breath-orb" id="fm-pause-sec">${totalSec}</div>
+        <div class="breath-orb" id="fm-pause-sec"></div>
         <h2>Take one calm breath</h2>
         <p id="fm-pause-host"></p>
         <div class="actions">
           <button type="button" class="btn-leave" id="fm-pause-leave">Close / Go Back</button>
-          <button type="button" class="btn-continue" id="fm-pause-continue" disabled>Wait ${totalSec}s…</button>
+          <button type="button" class="btn-continue" id="fm-pause-continue" disabled></button>
         </div>
       </div>
     `;
@@ -630,6 +661,8 @@
 
     const secEl = shadow.getElementById('fm-pause-sec');
     const contBtn = shadow.getElementById('fm-pause-continue');
+    secEl.textContent = String(totalSec);
+    contBtn.textContent = `Wait ${totalSec}s…`;
     let left = totalSec;
 
     if (countdownInterval) clearInterval(countdownInterval);

@@ -112,7 +112,7 @@ function renderSchedules() {
     card.innerHTML = `
       <div class="rule-top">
         <div class="rule-top-left">
-          <input type="checkbox" class="sched-enable" ${sched.enabled ? 'checked' : ''} />
+          <input type="checkbox" class="sched-enable" />
           <input type="text" class="input sched-name" value="" placeholder="Schedule Name" />
         </div>
         <button class="btn btn-danger sched-del">Delete</button>
@@ -126,6 +126,7 @@ function renderSchedules() {
       </div>
     `;
 
+    card.querySelector('.sched-enable').checked = Boolean(sched.enabled);
     card.querySelector('.sched-name').value = sched.name || '';
     card.querySelector('.sched-start').value = sched.startTime || '09:00';
     card.querySelector('.sched-end').value = sched.endTime || '17:00';
@@ -380,7 +381,7 @@ function renderUsageRules() {
     card.innerHTML = `
       <div class="rule-top">
         <div class="rule-top-left">
-          <input type="checkbox" class="ur-enable" ${rule.enabled ? 'checked' : ''} />
+          <input type="checkbox" class="ur-enable" />
           <input type="text" class="input ur-domain" value="" placeholder="Domain (e.g. youtube.com)" />
         </div>
         <button class="btn btn-danger ur-del">Delete</button>
@@ -397,6 +398,7 @@ function renderUsageRules() {
       </div>
     `;
 
+    card.querySelector('.ur-enable').checked = Boolean(rule.enabled);
     card.querySelector('.ur-domain').value = rule.domain || '';
     card.querySelector('.ur-mins').value = String(Number(rule.maxMinutesPerDay) || 0);
     card.querySelector('.ur-opens').value = String(Number(rule.maxOpensPerDay) || 0);
@@ -741,22 +743,57 @@ function renderHomeStatsGlimpse(usageByDate, todayKey, todayEntries, todayTotalS
   summaryEl.textContent =
     `${formatDuration(todayTotalSec)} tracked today · ${todayTotalOpens} opens · 7-day avg ${formatDuration(weekAvgSec)}`;
 
+function createDomainBreakdownRow(item, sharePct, barPct) {
+  const row = document.createElement('div');
+  row.className = 'domain-row-rich';
+
+  const top = document.createElement('div');
+  top.className = 'domain-row-top';
+
+  const nameEl = document.createElement('strong');
+  nameEl.className = 'dom-name';
+  nameEl.textContent = item.domain;
+
+  const metaEl = document.createElement('span');
+  metaEl.className = 'muted';
+  metaEl.textContent = `${formatDuration(item.seconds)} (${sharePct}%) · ${item.opens} opens`;
+
+  top.append(nameEl, metaEl);
+
+  const track = document.createElement('div');
+  track.className = 'domain-bar-track';
+
+  const fill = document.createElement('div');
+  fill.className = 'domain-bar-fill';
+  fill.style.width = `${barPct}%`;
+
+  track.appendChild(fill);
+  row.append(top, track);
+  return row;
+}
+
   const maxWeekSec = Math.max(60, ...weekDays.map((d) => d.sec));
-  miniWeekEl.innerHTML = '';
+  miniWeekEl.textContent = '';
   weekDays.forEach((d) => {
     const pct = Math.max(8, Math.round((d.sec / maxWeekSec) * 100));
     const col = document.createElement('div');
     col.className = `mini-bar-col ${d.isToday ? 'today' : ''}`;
     col.title = `${d.key}: ${formatDuration(d.sec)}`;
-    col.innerHTML = `
-      <div class="mini-bar-fill" style="height: ${pct}%"></div>
-      <span class="mini-bar-day">${d.label}</span>
-    `;
+
+    const fill = document.createElement('div');
+    fill.className = 'mini-bar-fill';
+    fill.style.height = `${pct}%`;
+
+    const daySpan = document.createElement('span');
+    daySpan.className = 'mini-bar-day';
+    daySpan.textContent = d.label;
+
+    col.append(fill, daySpan);
     miniWeekEl.appendChild(col);
   });
 
   // Top 3 domains today
-  topDomainsEl.innerHTML = '';
+  topDomainsEl.textContent = '';
   const sortedToday = [...todayEntries].sort((a, b) => b.seconds - a.seconds).slice(0, 3);
   if (sortedToday.length === 0) {
     topDomainsEl.innerHTML = '<p class="muted">No browsing tracked yet today.</p>';
@@ -766,19 +803,7 @@ function renderHomeStatsGlimpse(usageByDate, todayKey, todayEntries, todayTotalS
   sortedToday.forEach((item) => {
     const sharePct = Math.round((item.seconds / denom) * 100);
     const barPct = Math.max(3, sharePct);
-    const row = document.createElement('div');
-    row.className = 'domain-row-rich';
-    row.innerHTML = `
-      <div class="domain-row-top">
-        <strong class="dom-name"></strong>
-        <span class="muted">${formatDuration(item.seconds)} (${sharePct}%) · ${item.opens} opens</span>
-      </div>
-      <div class="domain-bar-track">
-        <div class="domain-bar-fill" style="width: ${barPct}%"></div>
-      </div>
-    `;
-    row.querySelector('.dom-name').textContent = item.domain;
-    topDomainsEl.appendChild(row);
+    topDomainsEl.appendChild(createDomainBreakdownRow(item, sharePct, barPct));
   });
 }
 
@@ -805,7 +830,7 @@ function renderStats() {
   if (titleEl) titleEl.textContent = `Last ${selectedChartDays} Days`;
 
   const chart = document.getElementById('weekChart');
-  chart.innerHTML = '';
+  chart.textContent = '';
   chart.classList.toggle('range-30', selectedChartDays === 30);
 
   const days = [];
@@ -837,11 +862,20 @@ function renderStats() {
     const col = document.createElement('div');
     col.className = `bar-col ${d.key === selectedDateKey ? 'selected' : ''}`;
     col.title = d.tooltip;
-    col.innerHTML = `
-      <span class="bar-val">${selectedChartDays === 7 ? formatDuration(d.sec) : ''}</span>
-      <div class="bar-fill" style="height: ${pct}%"></div>
-      <span class="bar-day">${d.label}</span>
-    `;
+
+    const valSpan = document.createElement('span');
+    valSpan.className = 'bar-val';
+    valSpan.textContent = selectedChartDays === 7 ? formatDuration(d.sec) : '';
+
+    const fillDiv = document.createElement('div');
+    fillDiv.className = 'bar-fill';
+    fillDiv.style.height = `${pct}%`;
+
+    const daySpan = document.createElement('span');
+    daySpan.className = 'bar-day';
+    daySpan.textContent = d.label;
+
+    col.append(valSpan, fillDiv, daySpan);
     col.addEventListener('click', () => {
       selectedDateKey = d.key;
       renderStats();
@@ -869,9 +903,12 @@ function renderStats() {
   }
 
   const table = document.getElementById('domainTable');
-  table.innerHTML = '';
+  table.textContent = '';
   if (selectedEntries.length === 0) {
-    table.innerHTML = `<p class="muted">No browsing recorded on ${isToday ? 'today' : selectedDateKey}.</p>`;
+    const emptyP = document.createElement('p');
+    emptyP.className = 'muted';
+    emptyP.textContent = `No browsing recorded on ${isToday ? 'today' : selectedDateKey}.`;
+    table.appendChild(emptyP);
     return;
   }
 
@@ -879,19 +916,7 @@ function renderStats() {
   selectedEntries.forEach((item) => {
     const sharePct = Math.round((item.seconds / denom) * 100);
     const barPct = Math.max(3, sharePct);
-    const row = document.createElement('div');
-    row.className = 'domain-row-rich';
-    row.innerHTML = `
-      <div class="domain-row-top">
-        <strong class="dom-name"></strong>
-        <span class="muted">${formatDuration(item.seconds)} (${sharePct}%) · ${item.opens} opens</span>
-      </div>
-      <div class="domain-bar-track">
-        <div class="domain-bar-fill" style="width: ${barPct}%"></div>
-      </div>
-    `;
-    row.querySelector('.dom-name').textContent = item.domain;
-    table.appendChild(row);
+    table.appendChild(createDomainBreakdownRow(item, sharePct, barPct));
   });
 }
 
