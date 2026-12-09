@@ -1,10 +1,10 @@
 # Focus Mode: Site Blocker, Shorts & Feed Hider — Free Chrome & Firefox Extension
 
-[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install%20Focus%20Mode-2f6853?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg)
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install%20Focus%20Mode-2f6853?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/inbkpfijjhgphphmgochpgaelghlkafg)
 [![Firefox Desktop](https://img.shields.io/badge/Firefox%20Desktop-Install%20Guide-e66000?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://arshadthottappali.github.io/Focus_mode_PC/firefox.html)
 [![Official Website](https://img.shields.io/badge/Website-Live%20Demo%20%26%20Guides-1d2d27?style=for-the-badge)](https://arshadthottappali.github.io/Focus_mode_PC/)
 
-> **Install:** [Chrome Web Store](https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg) (`inbkpfijjhgphphmgochpgaelghlkafg`) · [Firefox Desktop Guide](https://arshadthottappali.github.io/Focus_mode_PC/firefox.html) (`focus-mode@arshadthottappali.github.io`) · [Official Website & Live Preview](https://arshadthottappali.github.io/Focus_mode_PC/) · [AlternativeTo](https://alternativeto.net/software/focus-mode-for-chrome/)
+> **Install:** [Chrome Web Store](https://chromewebstore.google.com/detail/inbkpfijjhgphphmgochpgaelghlkafg) (`inbkpfijjhgphphmgochpgaelghlkafg`) · [Firefox Desktop Guide](https://arshadthottappali.github.io/Focus_mode_PC/firefox.html) (`focus-mode@arshadthottappali.github.io`) · [Official Website & Live Preview](https://arshadthottappali.github.io/Focus_mode_PC/)
 
 **Focus Mode** is a **100% free, open-source, zero-tracking extension (Manifest V3)** for **Chrome, Firefox Desktop, Brave, Edge, Arc, Zen Browser, LibreWolf, and Floorp** that combines the best of **BlockSite**, **StayFocusd**, **Unhook**, **News Feed Eradicator**, **one sec**, **Lock Me Out**, and **Digital Detox** in a single calm tool — with **zero subscriptions and zero site-count paywalls**.
 
@@ -14,23 +14,25 @@ Between **9 AM and 5 PM on weekdays** (or any custom schedule, daily usage limit
 
 ## Why Choose Focus Mode Over Other Browser Blockers?
 
-Most extensions force you to choose between blunt domain blockers that break YouTube tutorials, feed hiders with no schedules or Strict Mode, or freemium extensions charging **$20–$100/year** to block more than 3–6 sites.
+Most extensions force you to choose between blunt domain blockers that break YouTube tutorials, feed hiders with no schedules or Strict Mode, or freemium extensions charging **~$40–$48/year** for recurring schedules, Allowlist Mode, or PIN protection.
 
 ### Extension Comparison (2026)
 
-| Feature | **Focus Mode (v1.1.2)** | **BlockSite** | **StayFocusd** | **LeechBlock NG** | **Unhook / News Feed Eradicator** | **Opal / Freedom / one sec** |
+| Feature | **Focus Mode (v1.1.2)** | **BlockSite** | **StayFocusd** | **LeechBlock NG** | **Unhook / News Feed Eradicator** | **Freedom** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Price** | **100% Free Forever** | $48–$65/yr (3–6 site free cap) | Free | Free | Free | $20–$100/yr (1–3 rule free cap) |
-| **Browsers** | **Chrome, Firefox, Brave, Edge, Zen** | Chrome / Firefox | Chromium | Chrome / Firefox | Chrome / Firefox | Paid app / ext |
-| **Open Source & Local-Only Privacy** | **Yes (Zero servers)** | No | Closed source | Yes | Partial | No (Account required) |
-| **Surgical Feed Hiding** *(YT Home/Shorts/Recs, IG, LinkedIn, X)* | **Yes** | No (Whole site) | Basic | No (Whole site) | Yes | Partial |
-| **Unlimited Blocked Sites & Allowlist Mode** | **Yes** | Paid | Yes | Yes | No | Paid |
-| **Recurring + Overnight Schedules + Focus Timers** | **Yes** | Paid | Partial | Yes | No | Paid |
+| **Price** | **100% Free Forever** | ~$47.88/yr (3–6 site free cap) | Free | Free | Free | ~$39.96/yr (free basic tier) |
+| **Browsers** | **Chrome, Firefox, Brave, Edge, Zen** | Chrome / Firefox | Chromium | Chrome / Firefox | Chrome / Firefox | Chrome / Firefox / Desktop |
+| **Open Source & Local-Only Privacy** | **Yes (Zero servers)** | No | Closed source | Yes | Partial (NFE) | No (Account required) |
+| **In-Page Feed Hiding** *(YT Home/Shorts/Recs, IG, LinkedIn, X)* | **Yes** | No (Whole site) | Yes (In-app feeds) | No (Whole site) | Yes | No (Domain level) |
+| **Unlimited Blocked Sites & Allowlist Mode** | **Yes (Both free)** | Paid | Yes | Yes | No | Custom lists free (Allowlist paid) |
+| **Recurring + Overnight Schedules + Focus Timers** | **Yes** | Paid | Yes (Active hrs + Nuclear) | Yes | No | Paid (Recurring) |
 | **Daily Usage Budgets (Minutes & Opens)** | **Yes** | Paid | Time only | Yes | No | Paid |
-| **Mindful Breathing Pause (“one sec” mode)** | **Yes (Free)** | No | No | Delay only | No | Paid ($20/yr) |
-| **Strict Mode + 15m Hard-Task Emergency Pause** | **All Free** | PIN is Paid | Nuclear only | Yes | No | Paid ("Deep/Locked Mode") |
-| **Calm Offline Art + Custom Photo Upload + Countdown** | **Yes** | Paid redirect | No | No | Text quotes only | Breathing screen |
+| **Mindful Breathing Pause (“one sec” mode)** | **Yes (Free)** | No | No | Delay only | No | No |
+| **Strict Mode + 15m Hard-Task Emergency Pause** | **All Free** | PIN is Paid | Challenge & Nuclear | Yes | No | Paid (Locked Mode) |
+| **Calm Offline Art + Custom Photo Upload + Countdown** | **Yes** | Paid redirect | No | No | Text quotes only | Green screen |
 | **365-Day Interactive Stats + JSON Backup** | **Yes** | Paid Insights | Basic | Basic | No | Paid |
+
+*Public extension features and website pricing checked December 2026.*
 
 ### Comparison vs. Android Blockers (Lock Me Out & Digital Detox)
 
@@ -48,9 +50,9 @@ Most extensions force you to choose between blunt domain blockers that break You
 
 - **30-Second Guided Onboarding & Plain-English UX (`v1.1.2`):** Clean first-install setup flow lets anyone pick focus hours, distracting feeds/sites, and self-control level in 30 seconds — zero technical jargon.
 - **Surgical Social & Video Feed Hiding (Work-Friendly):**
-  - **YouTube:** Hide Home feed, Shorts (`/shorts/`, shelves & sidebar tab), Watch-Page Sidebar Recommendations, and Comments — while keeping YouTube Search and tutorial links working.
-  - **Instagram:** Hide Home feed, Reels, and Explore while keeping Direct Messages accessible.
-  - **LinkedIn & X (Twitter):** Hide the algorithmic Home feed while keeping Jobs, Search, and DMs working.
+  - **YouTube (Default ON):** Hide Home feed & Shorts (`/shorts/`, shelves & sidebar tab) while keeping YouTube Search and tutorial links working — plus optional Watch-Page Sidebar Recommendations and Comments hiding.
+  - **Instagram (Default ON):** Hide Home feed, Reels, and Explore while keeping Direct Messages (`instagram.com/direct/inbox/`) accessible out of the box.
+  - **LinkedIn & X / Twitter (Optional 1-Click Partial Mode):** Enable *Clean LinkedIn & X Home Timelines* during onboarding (or toggle under *Social Feeds*) to hide algorithmic Home feeds while keeping LinkedIn Jobs/Messaging and X Search/DMs working (automatically switches `x.com` from a default full-site block to partial feed-hiding mode).
 - **Weekday 9–5 Schedule + One-Click Presets:** Works out of the box Mon–Fri `09:00–17:00`, with 1-click presets for **Workday 9–5**, **Deep Morning 8–12**, and **Sleep Guard 22–07** (overnight spans supported).
 - **Calm Offline Artwork + Upload Your Own + Live Countdown:** Includes 4 original serene illustrations (*Misty Mountain Lake*, *Morning Zen Garden*, *Sunlit Pine Forest*, *Rainy Hillside Window*), local upload for **up to 6 of your own calm photos**, a **View art** breathing toggle, and a live `You're free in Xh Ym Zs` countdown.
 - **Breathing Pause Before Opening (“one sec” Mode):** Optional gentle friction mode that displays a calm 8-second breathing orb before opening borderline sites so you break unconscious tab-opening habits.
@@ -64,7 +66,7 @@ Most extensions force you to choose between blunt domain blockers that break You
 ## How to Install
 
 ### Chrome, Brave, Edge & Arc (1 Click)
-1. Install **[Focus Mode on the Chrome Web Store](https://chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg)**.
+1. Install **[Focus Mode on the Chrome Web Store](https://chromewebstore.google.com/detail/inbkpfijjhgphphmgochpgaelghlkafg)**.
 2. Click the puzzle-piece icon in Chrome's toolbar to **pin Focus Mode**.
 3. *(Recommended)* Open `chrome://extensions` → click **Details** on Focus Mode → turn on **Allow in Incognito**.
 

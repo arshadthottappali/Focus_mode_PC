@@ -1,5 +1,5 @@
-/* Google Tag Manager (GTM-TGCL54ZQ) conversion & engagement events for promotional website only.
- * Note: This file lives strictly in /docs (GitHub Pages) and is NEVER packaged into the Chrome extension.
+/* Google Tag Manager (GTM-TGCL54ZQ) conversion & engagement events + responsive mobile menu for promotional website.
+ * Note: This file lives strictly in /docs (GitHub Pages) and is NEVER packaged into the browser extension.
  */
 (() => {
   window.dataLayer = window.dataLayer || [];
@@ -15,7 +15,7 @@
 
   window.fmTrack = pushEvent;
 
-  // Capture inbound UTM campaign parameters once per session for attribution in GTM / GA4
+  // Capture inbound UTM campaign parameters once per page view for attribution in GTM / GA4
   try {
     const search = new URLSearchParams(window.location.search);
     const utmSource = search.get('utm_source');
@@ -31,17 +31,72 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    // Track all Chrome Web Store install CTAs
-    document.querySelectorAll('a[href*="chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg"]').forEach((link) => {
-      link.addEventListener('click', () => {
-        pushEvent('install_click', {
-          browser_target: 'chrome',
-          cta_id: link.id || 'cws-link',
-          cta_location: link.dataset.cta || link.id || 'page',
-          cta_text: (link.textContent || '').trim().slice(0, 60)
+    // Accessible responsive navigation menu fallback (<960px) across all /docs pages
+    const navBar = document.querySelector('.nav-bar');
+    const navLinks = navBar ? navBar.querySelector('.nav-links') : null;
+    if (navBar && navLinks) {
+      if (!navLinks.id) navLinks.id = 'primary-nav-links';
+      let toggleBtn = navBar.querySelector('.nav-toggle');
+      if (!toggleBtn) {
+        toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'nav-toggle';
+        toggleBtn.id = 'mobile-nav-toggle';
+        toggleBtn.setAttribute('aria-expanded', 'false');
+        toggleBtn.setAttribute('aria-controls', navLinks.id);
+        toggleBtn.setAttribute('aria-label', 'Toggle navigation menu');
+        toggleBtn.textContent = '☰ Menu';
+        const ctaBtn = navBar.querySelector('.btn');
+        if (ctaBtn) {
+          const wrap = document.createElement('div');
+          wrap.className = 'nav-actions';
+          ctaBtn.parentNode.insertBefore(wrap, ctaBtn);
+          wrap.appendChild(toggleBtn);
+          wrap.appendChild(ctaBtn);
+        } else {
+          navBar.appendChild(toggleBtn);
+        }
+      }
+
+      const closeMenu = () => {
+        navBar.classList.remove('menu-open');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+        toggleBtn.textContent = '☰ Menu';
+      };
+
+      toggleBtn.addEventListener('click', () => {
+        const isOpen = navBar.classList.toggle('menu-open');
+        toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        toggleBtn.textContent = isOpen ? '✕ Close' : '☰ Menu';
+      });
+
+      navLinks.querySelectorAll('a').forEach((a) => {
+        a.addEventListener('click', closeMenu);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && navBar.classList.contains('menu-open')) {
+          closeMenu();
+          toggleBtn.focus();
+        }
+      });
+    }
+
+    // Track all Chrome Web Store install CTAs (both canonical chromewebstore.google.com and legacy redirect)
+    document
+      .querySelectorAll(
+        'a[href*="chromewebstore.google.com/detail/inbkpfijjhgphphmgochpgaelghlkafg"], a[href*="chrome.google.com/webstore/detail/inbkpfijjhgphphmgochpgaelghlkafg"]'
+      )
+      .forEach((link) => {
+        link.addEventListener('click', () => {
+          pushEvent('install_click', {
+            browser_target: 'chrome',
+            cta_id: link.id || 'cws-link',
+            cta_location: link.dataset.cta || link.id || 'page',
+            cta_text: (link.textContent || '').trim().slice(0, 60)
+          });
         });
       });
-    });
 
     // Track Firefox Add-ons / Firefox install CTAs
     document.querySelectorAll('a[data-browser="firefox"], a[href*="addons.mozilla.org"]').forEach((link) => {
@@ -80,7 +135,7 @@
       btn.addEventListener('click', async () => {
         const channel = btn.dataset.share;
         const shareUrl = 'https://arshadthottappali.github.io/Focus_mode_PC/?utm_source=share&utm_medium=' + encodeURIComponent(channel);
-        const shareText = 'Focus Mode — a 100% free, open-source Chrome extension that hides YouTube Shorts & social feeds while keeping Search and DMs working:';
+        const shareText = 'Focus Mode — a 100% free, open-source Chrome & Firefox extension that hides YouTube Shorts & social feeds while keeping Search and DMs working:';
 
         pushEvent('share_click', { share_channel: channel });
 

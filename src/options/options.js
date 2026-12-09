@@ -271,7 +271,9 @@ function renderTagList(elementId, list, onRemove) {
     tag.className = 'tag';
     tag.innerHTML = `<span></span><button type="button" title="Remove">×</button>`;
     tag.querySelector('span').textContent = site;
-    tag.querySelector('button').addEventListener('click', () => onRemove(site));
+    const btn = tag.querySelector('button');
+    btn.setAttribute('aria-label', `Remove ${site}`);
+    btn.addEventListener('click', () => onRemove(site));
     container.appendChild(tag);
   });
 }
@@ -290,7 +292,18 @@ FEED_KEYS.forEach((key) => {
   el.addEventListener('change', () => {
     const next = structuredClone(stateData.settings);
     next.feeds[key] = el.checked;
-    saveSettings(next, 'Feed rule updated');
+    let msg = 'Feed rule updated';
+    if (
+      key === 'xFeed' &&
+      el.checked &&
+      !stateData.focusState?.isStrictLocked &&
+      Array.isArray(next.blockedSites) &&
+      next.blockedSites.includes('x.com')
+    ) {
+      next.blockedSites = next.blockedSites.filter((s) => s !== 'x.com');
+      msg = 'Enabled X Home Feed hiding (removed full x.com block so Search & DMs stay open)';
+    }
+    saveSettings(next, msg);
   });
 });
 

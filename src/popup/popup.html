@@ -18,9 +18,9 @@
       </div>
 
       <div class="header-right">
-        <span class="lock-badge hidden" id="toggleLockIcon" title="Locked by Strict Mode">🔒</span>
+        <span class="lock-badge hidden" id="toggleLockIcon" title="Locked by Strict Mode" aria-label="Locked by Strict Mode">🔒</span>
         <label class="switch" title="Toggle Focus Mode">
-          <input type="checkbox" id="masterToggle" />
+          <input type="checkbox" id="masterToggle" aria-label="Enable or pause Focus Mode" />
           <span class="slider"></span>
         </label>
       </div>
@@ -41,13 +41,13 @@
       </div>
     </section>
 
-    <div class="toast hidden" id="toastMsg"></div>
+    <div class="toast hidden" id="toastMsg" role="status" aria-live="polite"></div>
 
     <!-- Strict Mode / 15m Hard-Task Pause Panel -->
     <section class="panel strict-panel hidden" id="strictPanel">
       <div class="panel-header">
         <strong id="strictTitle">Strict Mode Protection</strong>
-        <button class="icon-btn" id="closeStrictBtn" title="Cancel">✕</button>
+        <button class="icon-btn" id="closeStrictBtn" title="Cancel" aria-label="Close unlock panel">✕</button>
       </div>
       <p class="strict-desc" id="strictDesc"></p>
 
