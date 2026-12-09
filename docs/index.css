@@ -266,7 +266,7 @@ body {
 .stage-bg {
   position: absolute;
   inset: 0;
-  background-image: url("assets/misty-lake.jpg");
+  background-image: url("assets/misty-lake.webp");
   background-size: cover;
   background-position: center;
   filter: brightness(0.76) saturate(0.95);
