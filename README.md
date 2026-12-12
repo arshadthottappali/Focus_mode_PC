@@ -1,10 +1,10 @@
 # Focus Mode: Site Blocker, Shorts & Feed Hider — Free Chrome & Firefox Extension
 
 [![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install%20Focus%20Mode-2f6853?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/inbkpfijjhgphphmgochpgaelghlkafg)
-[![Firefox Desktop](https://img.shields.io/badge/Firefox%20Desktop-Install%20Guide-e66000?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://arshadthottappali.github.io/Focus_mode_PC/firefox.html)
+[![Firefox Add-ons](https://img.shields.io/badge/Firefox%20Add--ons-Install%20Focus%20Mode-e66000?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/addon/focus-mode-site-blocker/)
 [![Official Website](https://img.shields.io/badge/Website-Live%20Demo%20%26%20Guides-1d2d27?style=for-the-badge)](https://arshadthottappali.github.io/Focus_mode_PC/)
 
-> **Install:** [Chrome Web Store](https://chromewebstore.google.com/detail/inbkpfijjhgphphmgochpgaelghlkafg) (`inbkpfijjhgphphmgochpgaelghlkafg`) · [Firefox Desktop Guide](https://arshadthottappali.github.io/Focus_mode_PC/firefox.html) (`focus-mode@arshadthottappali.github.io`) · [Official Website & Live Preview](https://arshadthottappali.github.io/Focus_mode_PC/)
+> **Install:** [Chrome Web Store](https://chromewebstore.google.com/detail/inbkpfijjhgphphmgochpgaelghlkafg) (`inbkpfijjhgphphmgochpgaelghlkafg`) · [Firefox Add-ons (AMO)](https://addons.mozilla.org/addon/focus-mode-site-blocker/) (`focus-mode@arshadthottappali.github.io`) · [Official Website & Live Preview](https://arshadthottappali.github.io/Focus_mode_PC/)
 
 **Focus Mode** is a **100% free, open-source, zero-tracking extension (Manifest V3)** for **Chrome, Firefox Desktop, Brave, Edge, Arc, Zen Browser, LibreWolf, and Floorp** that combines the best of **BlockSite**, **StayFocusd**, **Unhook**, **News Feed Eradicator**, **one sec**, **Lock Me Out**, and **Digital Detox** in a single calm tool — with **zero subscriptions and zero site-count paywalls**.
 
@@ -70,8 +70,8 @@ Most extensions force you to choose between blunt domain blockers that break You
 2. Click the puzzle-piece icon in Chrome's toolbar to **pin Focus Mode**.
 3. *(Recommended)* Open `chrome://extensions` → click **Details** on Focus Mode → turn on **Allow in Incognito**.
 
-### Firefox Desktop, Zen Browser, LibreWolf & Floorp
-1. Install from **Firefox Add-ons (`focus-mode@arshadthottappali.github.io`)** — see **[Firefox Desktop Guide](https://arshadthottappali.github.io/Focus_mode_PC/firefox.html)**.
+### Firefox Desktop, Zen Browser, LibreWolf & Floorp (1 Click)
+1. Install **[Focus Mode on Firefox Add-ons (AMO)](https://addons.mozilla.org/addon/focus-mode-site-blocker/)** (`focus-mode@arshadthottappali.github.io`) — see also our **[Firefox Desktop Guide](https://arshadthottappali.github.io/Focus_mode_PC/firefox.html)**.
 2. Click the puzzle-piece icon in Firefox's toolbar → ⚙️ gear next to Focus Mode → **Pin to Toolbar**.
 3. *(Recommended)* Open `about:addons` → click **Focus Mode** → set **Run in Private Windows** to **Allow**.
 
@@ -108,7 +108,8 @@ Create `distribution/policies.json` inside your Firefox installation folder (or 
   "policies": {
     "ExtensionSettings": {
       "focus-mode@arshadthottappali.github.io": {
-        "installation_mode": "locked"
+        "installation_mode": "force_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/focus-mode-site-blocker/latest.xpi"
       }
     }
   }

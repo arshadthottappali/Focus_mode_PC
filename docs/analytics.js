@@ -98,8 +98,8 @@
         });
       });
 
-    // Track Firefox Add-ons / Firefox install CTAs
-    document.querySelectorAll('a[data-browser="firefox"], a[href*="addons.mozilla.org"]').forEach((link) => {
+    // Track Firefox Add-ons store install CTAs
+    document.querySelectorAll('a[href*="addons.mozilla.org"]').forEach((link) => {
       link.addEventListener('click', () => {
         pushEvent('install_click', {
           browser_target: 'firefox',

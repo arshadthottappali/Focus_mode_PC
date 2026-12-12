@@ -1,6 +1,9 @@
-# Firefox Add-ons (AMO) Submission Kit — Focus Mode (v1.1.2)
+# Firefox Add-ons (AMO) Listing — Focus Mode (v1.1.2)
 
-Follow these quick steps to publish Focus Mode on **[addons.mozilla.org (AMO)](https://addons.mozilla.org/en-US/developers/addon/submit/distribution)** — **100% free developer account ($0 fee)**.
+- **Live Mozilla Add-ons URL:** https://addons.mozilla.org/addon/focus-mode-site-blocker/
+- **AMO Add-on Ref:** `Addon#3159903`
+- **Gecko ID:** `focus-mode@arshadthottappali.github.io`
+- **Auto-Install XPI URL (`policies.json`):** `https://addons.mozilla.org/firefox/downloads/latest/focus-mode-site-blocker/latest.xpi`
 
 ---
 
@@ -13,12 +16,11 @@ Follow these quick steps to publish Focus Mode on **[addons.mozilla.org (AMO)](h
 
 ---
 
-## Step 2: Upload to Mozilla Add-ons
-1. Open **[addons.mozilla.org/developers/addon/submit/distribution](https://addons.mozilla.org/en-US/developers/addon/submit/distribution)**.
-2. **Where to host:** Select **On this site** (`addons.mozilla.org`).
-3. **Upload file:** Select **`dist\focus-mode-firefox-v1.1.2.zip`**.
-4. **Compatible applications:** Keep **Firefox** (Desktop) checked.
-5. **Do you need to submit source code?** Select **No** *(Focus Mode uses plain, readable, unminified Vanilla JavaScript with zero bundlers, transpilers, or obfuscators)*.
+## Step 2: Upload Updates to Mozilla Add-ons
+1. Open **[addons.mozilla.org/developers/addons](https://addons.mozilla.org/developers/addons)** → **Focus Mode: Site Blocker, Shorts & Feed Hider** → **Upload New Version**.
+2. **Upload file:** Select **`dist\focus-mode-firefox-v1.1.2.zip`**.
+3. **Compatible applications:** Keep **Firefox** (Desktop) checked.
+4. **Do you need to submit source code?** Select **No** *(Focus Mode uses plain, readable, unminified Vanilla JavaScript with zero bundlers, transpilers, or obfuscators)*.
 
 ---
 
@@ -27,8 +29,8 @@ Follow these quick steps to publish Focus Mode on **[addons.mozilla.org (AMO)](h
 ### Name
 `Focus Mode: Site Blocker, Shorts & Feed Hider`
 
-### Add-on URL Slug (Suggested)
-`focus-mode-site-feed-blocker`
+### Add-on URL Slug (Live)
+`focus-mode-site-blocker`
 
 ### Summary (Max 250 chars — 214 chars)
 `Free, open-source, 100% local site blocker & social feed hider for Firefox. Hide YouTube Home, Shorts & social feeds on a 9–5 schedule, daily budget, or focus timer — replaced with calm art, countdown & Strict Mode.`

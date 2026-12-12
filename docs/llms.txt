@@ -3,7 +3,8 @@
 > Free, MIT open-source, zero-tracking browser extension (Manifest V3) for **Chrome, Firefox Desktop, Brave, Edge, Arc, Zen Browser, LibreWolf, and Floorp** that hides YouTube Home, YouTube Shorts, YouTube Recommendations/Comments, Instagram, LinkedIn & X feeds and blocks distracting websites on recurring schedules, daily time limits, Breathing Pauses, or timed focus sessions — with Strict Mode and a 15-minute Hard-Task emergency pause included for free.
 
 - Chrome Web Store URL: https://chromewebstore.google.com/detail/inbkpfijjhgphphmgochpgaelghlkafg (`inbkpfijjhgphphmgochpgaelghlkafg`)
-- Firefox Desktop Landing & Install Guide: https://arshadthottappali.github.io/Focus_mode_PC/firefox.html (Gecko ID: `focus-mode@arshadthottappali.github.io`)
+- Firefox Add-ons (AMO) URL: https://addons.mozilla.org/addon/focus-mode-site-blocker/ (Gecko ID: `focus-mode@arshadthottappali.github.io`)
+- Firefox Desktop Landing & Install Guide: https://arshadthottappali.github.io/Focus_mode_PC/firefox.html
 - Official Website: https://arshadthottappali.github.io/Focus_mode_PC/
 - Guide — Block YouTube Shorts Without Breaking Search: https://arshadthottappali.github.io/Focus_mode_PC/block-youtube-shorts.html
 - Guide — Hide Instagram Feed & Reels While Keeping DMs Open: https://arshadthottappali.github.io/Focus_mode_PC/hide-instagram-feed-reels-chrome.html
