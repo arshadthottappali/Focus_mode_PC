@@ -219,8 +219,9 @@ export function getFocusState(settings, runtime, now = new Date()) {
     }
   }
 
-  const isBlocking = isScheduledOrDetox && !activeBreak;
   const dateKey = getDateKey(now);
+  const isRestingTonight = Boolean(r.sky?.evenings?.[dateKey]?.rest);
+  const isBlocking = isScheduledOrDetox && !activeBreak && !isRestingTonight;
   const todayUsage = (r.usageByDate && r.usageByDate[dateKey]) || {};
   const exceededUsageDomains = [];
 
@@ -246,7 +247,7 @@ export function getFocusState(settings, runtime, now = new Date()) {
   }
 
   const isStrictLocked = Boolean(
-    s.strictMode?.enabled && (isScheduledOrDetox || exceededUsageDomains.length > 0)
+    s.strictMode?.enabled && ((isScheduledOrDetox && !isRestingTonight) || exceededUsageDomains.length > 0)
   );
 
   const emergencyUsedToday = (r.emergencyBreaksUsed && r.emergencyBreaksUsed[dateKey]) || 0;
@@ -258,6 +259,7 @@ export function getFocusState(settings, runtime, now = new Date()) {
   return {
     masterEnabled: s.masterEnabled,
     isBlocking,
+    isRestingTonight,
     isScheduledOrDetox,
     isStrictLocked,
     activeBreak,
@@ -268,6 +270,19 @@ export function getFocusState(settings, runtime, now = new Date()) {
     emergencyRemaining,
     dateKey
   };
+}
+
+function isDomainPutBack(domain, runtime, nowMs) {
+  const map = runtime?.sky?.putBackUntil;
+  if (!map || typeof map !== 'object' || !domain) return false;
+  for (const [host, until] of Object.entries(map)) {
+    const clean = normalizeDomain(host);
+    if (!clean || Number(until) <= nowMs) continue;
+    if (domain === clean || domain.endsWith('.' + clean)) return true;
+    // Match m.youtube.com <-> youtube.com, m.instagram.com <-> instagram.com, twitter.com <-> x.com
+    if (clean === 'x.com' && (domain === 'twitter.com' || domain.endsWith('.twitter.com'))) return true;
+  }
+  return false;
 }
 
 /**
@@ -300,9 +315,14 @@ export function evaluateUrlPolicy(urlStr, settings, runtime, now = new Date()) {
     }
   }
 
+  // 1b. Check if this window was explicitly put back ("Open it for tonight") under Curtain or Breath mode
+  if (isDomainPutBack(domain, runtime, now.getTime())) {
+    return { action: 'none', putBack: true, state };
+  }
+
   // 2. If not currently blocking (or on break), check Mindful Intention Pause sites (when masterEnabled)
   if (!state.isBlocking) {
-    if (s.masterEnabled && !state.activeBreak) {
+    if (s.masterEnabled && !state.activeBreak && !state.isRestingTonight) {
       const matchedPause = (s.mindfulPauseSites || []).some((p) => urlMatchesPattern(urlStr, p));
       if (matchedPause) {
         return {
@@ -465,6 +485,11 @@ export function validateStrictSettingsChange(oldSettings, newSettings, runtime, 
 
   if (prev.strictMode.enabled && !next.strictMode.enabled) {
     return { allowed: false, reason: 'Cannot disable Strict Mode during an active lockout.' };
+  }
+
+  const ANSWER_RANK = { soft: 1, breath: 2, full: 3 };
+  if ((ANSWER_RANK[next.windowAnswer] || 3) < (ANSWER_RANK[prev.windowAnswer] || 3)) {
+    return { allowed: false, reason: 'Cannot open shutters to a softer mode while Strict Mode is active.' };
   }
 
   // Cannot weaken unlockMethod (none > pin > challenge)
@@ -790,14 +815,23 @@ export function mergeSettings(saved) {
         }))
     : [];
 
+  const mergedStrict = { ...DEFAULT_SETTINGS.strictMode, ...(saved.strictMode || {}) };
+  let windowAnswer = saved.windowAnswer;
+  if (windowAnswer !== 'soft' && windowAnswer !== 'breath' && windowAnswer !== 'full') {
+    windowAnswer = mergedStrict.enabled ? 'full' : 'breath';
+  }
+  const overlayTheme = saved.overlayTheme === 'art' ? 'art' : 'sky';
+
   return {
     ...DEFAULT_SETTINGS,
     ...saved,
     blockingMode: saved.blockingMode === 'allowlist' ? 'allowlist' : 'blocklist',
+    windowAnswer,
+    overlayTheme,
     mindfulPauseSec: Math.max(3, Math.min(30, Number(saved.mindfulPauseSec) || DEFAULT_SETTINGS.mindfulPauseSec)),
     feeds: { ...DEFAULT_SETTINGS.feeds, ...(saved.feeds || {}) },
     breaks: { ...DEFAULT_SETTINGS.breaks, ...(saved.breaks || {}) },
-    strictMode: { ...DEFAULT_SETTINGS.strictMode, ...(saved.strictMode || {}) },
+    strictMode: mergedStrict,
     blockedSites,
     allowedDomains,
     mindfulPauseSites,

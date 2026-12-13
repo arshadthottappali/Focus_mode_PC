@@ -12,8 +12,8 @@ FIREFOX_ZIP="$OUT_DIR/focus-mode-firefox-v${VERSION}.zip"
 mkdir -p "$OUT_DIR"
 rm -f "$CHROME_ZIP" "$FIREFOX_ZIP"
 
-# Run full functional + security test suite before packaging
-node --test tests/engine.test.mjs tests/security.test.mjs
+# Run full functional + Sky v2 + security test suite before packaging
+node --test tests/engine.test.mjs tests/security.test.mjs tests/sky.test.mjs
 
 # Package runtime extension files for both Chrome Web Store & Firefox Add-ons (AMO)
 python3 - "$CHROME_ZIP" "$FIREFOX_ZIP" <<'PY'

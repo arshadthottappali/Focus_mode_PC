@@ -11,6 +11,21 @@ import {
   verifyPin,
   mergeSettings
 } from '../shared/engine.js';
+import {
+  HALF,
+  accrueSky,
+  addDays,
+  computeTonight,
+  dateKeyFromMs,
+  duration,
+  ensureEvening,
+  ensureSkyRuntime,
+  minutesToTimeStr,
+  slotsFor,
+  starsFrom,
+  starsWord,
+  windowsFor
+} from '../shared/sky-core.js';
 
 const ALARM_TICK = 'focus-mode-tick';
 const ALARM_BREAK_END = 'focus-mode-break-end';
@@ -76,8 +91,6 @@ async function setSessionItem(key, val) {
 
 /**
  * Only allow privileged extension messages from our own popup/options/welcome pages (never from web content scripts).
- * Note: options_page and welcome.html run in a browser tab so sender.tab IS defined;
- * sender.url starting with our chrome-extension://<id>/ origin guarantees it is an extension page.
  */
 function isExtensionPageSender(sender) {
   if (!sender || sender.id !== chrome.runtime.id) return false;
@@ -91,7 +104,7 @@ function isExtensionPageSender(sender) {
 async function verifyUnlockProof(proof, settings) {
   const sm = settings.strictMode || {};
   if (sm.unlockMethod === 'none') {
-    return { ok: false, error: 'Strict Mode is set to Unbreakable until the timer finishes.' };
+    return { ok: false, error: 'Shutters are set to Unbreakable until your hours end.' };
   }
   if (!proof || typeof proof !== 'object') {
     return { ok: false, error: 'Unlock verification required.' };
@@ -143,44 +156,152 @@ async function loadState() {
   const data = await chrome.storage.local.get(['settings', 'runtime']);
   const settings = mergeSettings(data.settings);
   const runtime = { ...structuredClone(DEFAULT_RUNTIME), ...(data.runtime || {}) };
+  runtime.sky = ensureSkyRuntime(runtime, Date.now(), false);
   return { settings, runtime };
 }
 
 async function saveRuntime(runtime) {
-  // Retain up to 365 days (1 full year) of local daily usage stats
   const keys = Object.keys(runtime.usageByDate || {}).sort();
   if (keys.length > 365) {
     for (const k of keys.slice(0, keys.length - 365)) {
       delete runtime.usageByDate[k];
     }
   }
+  const evKeys = Object.keys(runtime.sky?.evenings || {}).sort();
+  if (evKeys.length > 400) {
+    for (const k of evKeys.slice(0, evKeys.length - 400)) {
+      delete runtime.sky.evenings[k];
+    }
+  }
   await chrome.storage.local.set({ runtime });
 }
 
-async function updateBadge(settings, runtime) {
-  const state = getFocusState(settings, runtime);
-  let text = '';
-  let color = '#64748b';
+/**
+ * Draw the live 4-point star toolbar icon via OffscreenCanvas so the toolbar star
+ * fills upward as each 30-minute star forms.
+ */
+function drawLiveStarIconData(size, progress, held, off) {
+  if (typeof OffscreenCanvas === 'undefined') return null;
+  const canvas = new OffscreenCanvas(size, size);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
 
-  if (state.activeBreak) {
-    text = 'BRK';
-    color = '#b58938';
-  } else if (state.isBlocking) {
-    text = state.primaryReason?.source === 'detox' ? 'DTX' : 'ON';
-    color = '#2f6853';
-  } else if (!settings.masterEnabled) {
+  const s = size / 64;
+  const p = Math.min(1, Math.max(0, Number(progress) || 0));
+
+  ctx.save();
+  ctx.scale(s, s);
+  if (off) ctx.globalAlpha = 0.55;
+  else if (held) ctx.globalAlpha = 0.65;
+
+  // Rounded deep ink tile (#241A14)
+  const r = 15;
+  ctx.beginPath();
+  ctx.moveTo(r, 0);
+  ctx.arcTo(64, 0, 64, 64, r);
+  ctx.arcTo(64, 64, 0, 64, r);
+  ctx.arcTo(0, 64, 0, 0, r);
+  ctx.arcTo(0, 0, 64, 0, r);
+  ctx.closePath();
+  ctx.fillStyle = '#241A14';
+  ctx.fill();
+
+  // Warm radial glow
+  if (!off) {
+    const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 27);
+    const glowAlpha = (0.25 + p * 0.6) * (held ? 0.65 : 1);
+    grad.addColorStop(0, `rgba(255, 200, 110, ${glowAlpha.toFixed(3)})`);
+    grad.addColorStop(1, 'rgba(255, 200, 110, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(32, 32, 27, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const traceStar = () => {
+    ctx.beginPath();
+    ctx.moveTo(32, 7);
+    ctx.quadraticCurveTo(36, 28, 57, 32);
+    ctx.quadraticCurveTo(36, 36, 32, 57);
+    ctx.quadraticCurveTo(28, 36, 7, 32);
+    ctx.quadraticCurveTo(28, 28, 32, 7);
+    ctx.closePath();
+  };
+
+  traceStar();
+  ctx.strokeStyle = off ? 'rgba(220, 212, 202, 0.45)' : 'rgba(255, 243, 218, 0.48)';
+  ctx.lineWidth = Math.max(2.2, 1.4 / s);
+  ctx.stroke();
+
+  if (p > 0.01) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 64 - 64 * p, 64, 64 * p);
+    ctx.clip();
+    traceStar();
+    ctx.fillStyle = off ? '#D8CFC3' : '#FFF3DA';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.restore();
+  return ctx.getImageData(0, 0, size, size);
+}
+
+async function updateBadge(settings, runtime) {
+  const nowMs = Date.now() + (Number(runtime?.sky?.clockOffset) || 0);
+  const state = getFocusState(settings, runtime, new Date(nowMs));
+  const t = computeTonight(settings, runtime, Date.now());
+  const onboarded = Boolean(runtime?.sky?.onboarded);
+
+  let text = '';
+  let color = '#F2A93B';
+
+  if (!settings.masterEnabled) {
     text = 'OFF';
-    color = '#8a9490';
+    color = '#8a7b6e';
+  } else if (state.activeBreak) {
+    text = 'OUT';
+    color = '#E3B48E';
+  } else if (onboarded && t.stars > 0) {
+    text = String(t.stars);
+    color = '#F2A93B';
   } else if (state.exceededUsageDomains.length > 0) {
     text = 'LIM';
-    color = '#a3483e';
-  } else {
-    text = '';
-    color = '#4a6b5d';
+    color = '#C77656';
   }
 
   await chrome.action.setBadgeText({ text });
   await chrome.action.setBadgeBackgroundColor({ color });
+
+  const title = !settings.masterEnabled
+    ? 'Focus Mode · Off'
+    : onboarded && t.stars > 0
+      ? `Focus Mode · ${t.stars} ${starsWord(t.stars)} (${duration(t.keptShown)} kept)`
+      : state.isBlocking
+        ? 'Focus Mode · Your hours are on'
+        : 'Focus Mode';
+  await chrome.action.setTitle({ title });
+
+  try {
+    const held = t.phase === 'paused' || t.phase === 'break';
+    const fillProg = !settings.masterEnabled
+      ? 0
+      : t.stars >= t.slots && t.slots > 0
+        ? 1
+        : t.phase === 'active' || held
+          ? Math.max(0.08, t.progress / HALF)
+          : t.stars > 0
+            ? 1
+            : 0.25;
+    const img16 = drawLiveStarIconData(16, fillProg, held, !settings.masterEnabled);
+    const img32 = drawLiveStarIconData(32, fillProg, held, !settings.masterEnabled);
+    if (img16 && img32) {
+      await chrome.action.setIcon({ imageData: { 16: img16, 32: img32 } });
+    }
+  } catch {
+    // Fallback to static manifest icons if OffscreenCanvas is unavailable
+  }
 }
 
 async function flushUsage(nowMs = Date.now()) {
@@ -192,12 +313,13 @@ async function flushUsage(nowMs = Date.now()) {
   if (elapsedSec <= 0 || elapsedSec > 3600) return;
 
   const { settings, runtime } = await loadState();
-  const state = getFocusState(settings, runtime, new Date(nowMs));
+  const adjNow = nowMs + (Number(runtime.sky?.clockOffset) || 0);
+  const state = getFocusState(settings, runtime, new Date(adjNow));
 
-  const policy = evaluateUrlPolicy(`https://${tracking.domain}/`, settings, runtime, new Date(nowMs));
+  const policy = evaluateUrlPolicy(`https://${tracking.domain}/`, settings, runtime, new Date(adjNow));
   if (policy.action === 'block-full') return;
 
-  const dateKey = getDateKey(new Date(nowMs));
+  const dateKey = getDateKey(new Date(adjNow));
   if (!runtime.usageByDate) runtime.usageByDate = {};
   if (!runtime.usageByDate[dateKey]) runtime.usageByDate[dateKey] = {};
   const entry = runtime.usageByDate[dateKey][tracking.domain] || { seconds: 0, opens: 0, warned: false };
@@ -218,15 +340,15 @@ async function flushUsage(nowMs = Date.now()) {
             chrome.notifications.create({
               type: 'basic',
               iconUrl: chrome.runtime.getURL('assets/icons/icon-128.png'),
-              title: 'Focus Mode — Usage Warning',
-              message: `You have ~${remainMin} min left on ${ruleDom} today.`
+              title: 'Focus Mode — Daily Budget Notice',
+              message: `About ${remainMin} min remaining on ${ruleDom} today.`
             });
           } else if (entry.seconds >= limitSec && entry.seconds - elapsedSec < limitSec) {
             chrome.notifications.create({
               type: 'basic',
               iconUrl: chrome.runtime.getURL('assets/icons/icon-128.png'),
-              title: 'Focus Mode — Daily Limit Reached',
-              message: `${ruleDom} is now locked for the rest of the day.`
+              title: 'Focus Mode — Window Closed for Today',
+              message: `${ruleDom} reached its daily budget and opens again tomorrow.`
             });
           }
         }
@@ -234,6 +356,7 @@ async function flushUsage(nowMs = Date.now()) {
     }
   }
 
+  accrueSky(settings, runtime, Date.now(), false);
   await saveRuntime(runtime);
   await updateBadge(settings, runtime);
 }
@@ -241,7 +364,8 @@ async function flushUsage(nowMs = Date.now()) {
 async function recordDomainOpen(domain, nowMs = Date.now()) {
   if (!domain) return;
   const { settings, runtime } = await loadState();
-  const dateKey = getDateKey(new Date(nowMs));
+  const adjNow = nowMs + (Number(runtime.sky?.clockOffset) || 0);
+  const dateKey = getDateKey(new Date(adjNow));
   if (!runtime.usageByDate) runtime.usageByDate = {};
   if (!runtime.usageByDate[dateKey]) runtime.usageByDate[dateKey] = {};
   const entry = runtime.usageByDate[dateKey][domain] || { seconds: 0, opens: 0, warned: false };
@@ -292,10 +416,13 @@ async function syncActiveTab() {
   }
 }
 
-async function cleanupExpiredTimers() {
+async function cleanupExpiredTimers(reportAway = false) {
   const { settings, runtime } = await loadState();
   const nowMs = Date.now();
   let changed = false;
+
+  const gained = accrueSky(settings, runtime, nowMs, reportAway);
+  if (gained > 0 || reportAway) changed = true;
 
   if (runtime.activeDetox && runtime.activeDetox.endsAt <= nowMs) {
     runtime.activeDetox = null;
@@ -304,8 +431,8 @@ async function cleanupExpiredTimers() {
     chrome.notifications.create({
       type: 'basic',
       iconUrl: chrome.runtime.getURL('assets/icons/icon-128.png'),
-      title: 'Focus Mode — Detox Complete',
-      message: 'Well done! Your Detox session has finished.'
+      title: 'Focus Mode — Hours Complete',
+      message: 'Your focus session finished and its stars are in your sky.'
     });
   }
 
@@ -315,8 +442,8 @@ async function cleanupExpiredTimers() {
     chrome.notifications.create({
       type: 'basic',
       iconUrl: chrome.runtime.getURL('assets/icons/icon-128.png'),
-      title: 'Focus Mode — Break Ended',
-      message: 'Your break is over. Back to calm focus.'
+      title: 'Focus Mode — Welcome Back',
+      message: 'Step-out finished. Your next star is warming again.'
     });
   }
 
@@ -333,24 +460,26 @@ const TICK_PERIOD_MINUTES = IS_FIREFOX ? 1 : 0.5;
 
 chrome.runtime.onInstalled.addListener(async (details) => {
   const data = await chrome.storage.local.get(['settings', 'runtime']);
-  if (!data.settings) {
-    await chrome.storage.local.set({ settings: structuredClone(DEFAULT_SETTINGS) });
-  }
-  if (!data.runtime) {
-    await chrome.storage.local.set({ runtime: structuredClone(DEFAULT_RUNTIME) });
-  }
+  const hadExistingSettings = Boolean(data.settings);
+
+  const settings = mergeSettings(data.settings);
+  const runtime = { ...structuredClone(DEFAULT_RUNTIME), ...(data.runtime || {}) };
+  // Data migration: existing v1.1.2 users keep all settings and skip welcome onboarding
+  runtime.sky = ensureSkyRuntime(runtime, Date.now(), hadExistingSettings || details?.reason === 'update');
+
+  await chrome.storage.local.set({ settings, runtime });
   await chrome.alarms.create(ALARM_TICK, { periodInMinutes: TICK_PERIOD_MINUTES });
-  await cleanupExpiredTimers();
+  await cleanupExpiredTimers(false);
   await syncActiveTab();
 
-  if (details?.reason === 'install') {
+  if (details?.reason === 'install' && !hadExistingSettings) {
     await chrome.tabs.create({ url: chrome.runtime.getURL('src/welcome/welcome.html') });
   }
 });
 
 chrome.runtime.onStartup.addListener(async () => {
   await chrome.alarms.create(ALARM_TICK, { periodInMinutes: TICK_PERIOD_MINUTES });
-  await cleanupExpiredTimers();
+  await cleanupExpiredTimers(true);
   await syncActiveTab();
 });
 
@@ -368,9 +497,9 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
         await flushUsage();
       }
     }
-    await cleanupExpiredTimers();
+    await cleanupExpiredTimers(false);
   } else if (alarm.name === ALARM_BREAK_END || alarm.name === ALARM_DETOX_END) {
-    await cleanupExpiredTimers();
+    await cleanupExpiredTimers(false);
   }
 });
 
@@ -419,9 +548,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return;
     }
 
-    await cleanupExpiredTimers();
+    await cleanupExpiredTimers(false);
     const { settings, runtime } = await loadState();
-    const now = new Date();
+    const realNow = Date.now();
+    const adjNowMs = realNow + (Number(runtime.sky?.clockOffset) || 0);
+    const now = new Date(adjNowMs);
     const type = msg?.type;
 
     // Messages allowed from content scripts (least privilege)
@@ -429,27 +560,49 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const targetUrl = sender?.tab?.url || msg.url || '';
       const policy = evaluateUrlPolicy(targetUrl, settings, runtime, now);
       const calmPicture = pickCalmPicture(settings.calmPictureMode, now, settings.customPictures);
-      // Only send minimal settings needed by content script (never expose pinHash)
+      const tonight = computeTonight(settings, runtime, realNow);
       const safeSettings = {
         feeds: settings.feeds,
-        breaks: settings.breaks
+        breaks: settings.breaks,
+        windowAnswer: settings.windowAnswer,
+        overlayTheme: settings.overlayTheme
       };
-      sendResponse({ ok: true, policy, calmPicture, settings: safeSettings });
+      sendResponse({ ok: true, policy, calmPicture, tonight, settings: safeSettings });
+      return;
+    }
+
+    if (type === 'PUT_BACK_HOST') {
+      const state = getFocusState(settings, runtime, now);
+      if (state.isStrictLocked || settings.windowAnswer === 'full') {
+        sendResponse({ ok: false, error: 'Shutters stay closed while Strict Mode is active.' });
+        return;
+      }
+      const host = normalizeDomain(msg.host || extractDomainFromUrl(sender?.tab?.url || ''));
+      if (!host) {
+        sendResponse({ ok: false, error: 'Invalid host.' });
+        return;
+      }
+      const t = computeTonight(settings, runtime, realNow);
+      const until = t.endsAt && t.endsAt > adjNowMs ? t.endsAt : adjNowMs + 4 * 3600_000;
+      runtime.sky.putBackUntil[host] = until;
+      await saveRuntime(runtime);
+      await updateBadge(settings, runtime);
+      sendResponse({ ok: true, until });
       return;
     }
 
     if (type === 'START_EMERGENCY_BREAK') {
       const state = getFocusState(settings, runtime, now);
       if (!settings.breaks.emergencyEnabled) {
-        sendResponse({ ok: false, error: 'Quick breaks are disabled in settings.' });
+        sendResponse({ ok: false, error: 'Step-outs are disabled in settings.' });
         return;
       }
       if (state.emergencyRemaining <= 0) {
-        sendResponse({ ok: false, error: 'All quick 5m breaks used today. Use the 15m Hard-Task Pause instead.' });
+        sendResponse({ ok: false, error: 'All quick step-outs used today. Use the 15m Hard-Task Pause instead.' });
         return;
       }
       const durationMin = Math.max(1, Math.min(30, Number(settings.breaks.emergencyDurationMin) || 5));
-      const startedAt = Date.now();
+      const startedAt = adjNowMs;
       runtime.activeBreak = {
         startedAt,
         endsAt: startedAt + durationMin * 60 * 1000,
@@ -458,9 +611,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (!runtime.emergencyBreaksUsed) runtime.emergencyBreaksUsed = {};
       runtime.emergencyBreaksUsed[state.dateKey] = (runtime.emergencyBreaksUsed[state.dateKey] || 0) + 1;
       await saveRuntime(runtime);
-      await chrome.alarms.create(ALARM_BREAK_END, { when: runtime.activeBreak.endsAt });
+      await chrome.alarms.create(ALARM_BREAK_END, { when: Date.now() + durationMin * 60 * 1000 });
       await updateBadge(settings, runtime);
-      sendResponse({ ok: true, runtime, focusState: getFocusState(settings, runtime) });
+      sendResponse({
+        ok: true,
+        runtime,
+        focusState: getFocusState(settings, runtime, new Date(adjNowMs)),
+        tonight: computeTonight(settings, runtime, realNow)
+      });
       return;
     }
 
@@ -499,16 +657,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
       await setSessionItem('pendingHardPause', null);
       const durationMin = Math.max(5, Math.min(60, Number(settings.breaks.hardPauseDurationMin) || 15));
-      const startedAt = Date.now();
+      const startedAt = adjNowMs;
       runtime.activeBreak = {
         startedAt,
         endsAt: startedAt + durationMin * 60 * 1000,
         type: 'hard-pause'
       };
       await saveRuntime(runtime);
-      await chrome.alarms.create(ALARM_BREAK_END, { when: runtime.activeBreak.endsAt });
+      await chrome.alarms.create(ALARM_BREAK_END, { when: Date.now() + durationMin * 60 * 1000 });
       await updateBadge(settings, runtime);
-      sendResponse({ ok: true, runtime, focusState: getFocusState(settings, runtime) });
+      sendResponse({
+        ok: true,
+        runtime,
+        focusState: getFocusState(settings, runtime, new Date(adjNowMs)),
+        tonight: computeTonight(settings, runtime, realNow)
+      });
       return;
     }
 
@@ -522,9 +685,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'GET_STATE': {
         await flushUsage();
         const fresh = await loadState();
-        const focusState = getFocusState(fresh.settings, fresh.runtime, now);
-        const calmPicture = pickCalmPicture(fresh.settings.calmPictureMode, now, fresh.settings.customPictures);
-        sendResponse({ ok: true, settings: fresh.settings, runtime: fresh.runtime, focusState, calmPicture });
+        accrueSky(fresh.settings, fresh.runtime, Date.now(), false);
+        await saveRuntime(fresh.runtime);
+        const curAdj = Date.now() + (Number(fresh.runtime.sky?.clockOffset) || 0);
+        const focusState = getFocusState(fresh.settings, fresh.runtime, new Date(curAdj));
+        const calmPicture = pickCalmPicture(fresh.settings.calmPictureMode, new Date(curAdj), fresh.settings.customPictures);
+        const tonight = computeTonight(fresh.settings, fresh.runtime, Date.now());
+        sendResponse({ ok: true, settings: fresh.settings, runtime: fresh.runtime, focusState, calmPicture, tonight });
         return;
       }
 
@@ -555,27 +722,41 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         }
         await chrome.storage.local.set({ settings: nextSettings });
         await updateBadge(nextSettings, runtime);
-        sendResponse({ ok: true, settings: nextSettings, focusState: getFocusState(nextSettings, runtime, now) });
+        sendResponse({
+          ok: true,
+          settings: nextSettings,
+          focusState: getFocusState(nextSettings, runtime, now),
+          tonight: computeTonight(nextSettings, runtime, realNow)
+        });
         return;
       }
 
       case 'START_DETOX': {
         const minutes = Math.max(1, Math.min(1440, Number(msg.minutes) || 60));
-        const label = String(msg.label || `Detox (${minutes}m)`).trim().slice(0, 60);
-        const startedAt = Date.now();
+        const label = String(msg.label || `Focus (${minutes}m)`).trim().slice(0, 60);
+        const startedAt = adjNowMs;
         const endsAt = startedAt + minutes * 60 * 1000;
         if (runtime.activeDetox && runtime.activeDetox.endsAt > startedAt && settings.strictMode.enabled) {
           if (endsAt <= runtime.activeDetox.endsAt) {
-            sendResponse({ ok: false, error: 'Strict Mode is active — you can only extend your Detox timer.' });
+            sendResponse({ ok: false, error: 'Shutters are locked — you can only extend an active focus session.' });
             return;
           }
         }
         runtime.activeDetox = { startedAt, endsAt, label };
         runtime.activeBreak = null;
+        const todayKey = dateKeyFromMs(startedAt);
+        if (runtime.sky?.evenings?.[todayKey]) {
+          runtime.sky.evenings[todayKey].rest = false;
+        }
         await saveRuntime(runtime);
-        await chrome.alarms.create(ALARM_DETOX_END, { when: endsAt });
+        await chrome.alarms.create(ALARM_DETOX_END, { when: Date.now() + minutes * 60 * 1000 });
         await updateBadge(settings, runtime);
-        sendResponse({ ok: true, runtime, focusState: getFocusState(settings, runtime) });
+        sendResponse({
+          ok: true,
+          runtime,
+          focusState: getFocusState(settings, runtime, now),
+          tonight: computeTonight(settings, runtime, realNow)
+        });
         return;
       }
 
@@ -589,14 +770,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
               return;
             }
           } else {
-            sendResponse({ ok: false, error: 'Cannot end Detox early while Strict Mode is active.', strictLocked: true });
+            sendResponse({ ok: false, error: 'Cannot end focus early while Shutters are locked.', strictLocked: true });
             return;
           }
         }
         runtime.activeDetox = null;
         await saveRuntime(runtime);
         await updateBadge(settings, runtime);
-        sendResponse({ ok: true, runtime, focusState: getFocusState(settings, runtime) });
+        sendResponse({
+          ok: true,
+          runtime,
+          focusState: getFocusState(settings, runtime, now),
+          tonight: computeTonight(settings, runtime, realNow)
+        });
         return;
       }
 
@@ -604,7 +790,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         runtime.activeBreak = null;
         await saveRuntime(runtime);
         await updateBadge(settings, runtime);
-        sendResponse({ ok: true, runtime, focusState: getFocusState(settings, runtime) });
+        sendResponse({
+          ok: true,
+          runtime,
+          focusState: getFocusState(settings, runtime, now),
+          tonight: computeTonight(settings, runtime, realNow)
+        });
         return;
       }
 
@@ -612,12 +803,232 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const nextSettings = mergeSettings(msg.settings);
         const check = validateStrictSettingsChange(settings, nextSettings, runtime, now);
         if (!check.allowed) {
-          sendResponse({ ok: false, error: check.reason, strictLocked: true });
-          return;
+          if (msg.unlockProof) {
+            const verified = await verifyUnlockProof(msg.unlockProof, settings);
+            if (!verified.ok) {
+              sendResponse({ ok: false, error: verified.error, strictLocked: true });
+              return;
+            }
+          } else {
+            sendResponse({ ok: false, error: check.reason, strictLocked: true });
+            return;
+          }
         }
         await chrome.storage.local.set({ settings: nextSettings });
         await updateBadge(nextSettings, runtime);
-        sendResponse({ ok: true, settings: nextSettings, focusState: getFocusState(nextSettings, runtime, now) });
+        sendResponse({
+          ok: true,
+          settings: nextSettings,
+          focusState: getFocusState(nextSettings, runtime, now),
+          tonight: computeTonight(nextSettings, runtime, realNow)
+        });
+        return;
+      }
+
+      case 'SKY_ACTION': {
+        const op = msg.op;
+        const state = getFocusState(settings, runtime, now);
+        const t = computeTonight(settings, runtime, realNow);
+
+        if (op === 'completeOnboarding') {
+          const startMin = Number.isFinite(msg.start) ? msg.start : 540;
+          const endMin = Number.isFinite(msg.end) ? msg.end : 1020;
+          const answer = msg.windowAnswer === 'soft' || msg.windowAnswer === 'breath' ? msg.windowAnswer : 'full';
+          const darkHosts = Array.isArray(msg.sites) ? msg.sites.map(normalizeDomain).filter(Boolean) : [];
+          const cleanFeeds = msg.cleanFeeds !== false;
+
+          const nextFeeds = { ...settings.feeds };
+          if (cleanFeeds) {
+            nextFeeds.youtubeHome = darkHosts.includes('youtube.com');
+            nextFeeds.youtubeShorts = darkHosts.includes('youtube.com');
+            nextFeeds.youtubeFullSite = false;
+            nextFeeds.instagramFeed = darkHosts.includes('instagram.com');
+            nextFeeds.instagramReels = darkHosts.includes('instagram.com');
+            nextFeeds.instagramExplore = darkHosts.includes('instagram.com');
+            nextFeeds.instagramFullSite = false;
+          } else {
+            nextFeeds.youtubeFullSite = darkHosts.includes('youtube.com');
+            nextFeeds.instagramFullSite = darkHosts.includes('instagram.com');
+          }
+
+          const customSites = darkHosts.filter((h) => h !== 'youtube.com' && h !== 'instagram.com');
+          const nextSettings = mergeSettings({
+            ...settings,
+            masterEnabled: true,
+            windowAnswer: answer,
+            strictMode: {
+              ...settings.strictMode,
+              enabled: answer === 'full'
+            },
+            feeds: nextFeeds,
+            blockedSites: customSites,
+            schedules: [
+              {
+                id: 'sky-primary',
+                name: startMin >= 16 * 60 || startMin < 4 * 60 ? 'Evening sky' : 'Focus hours',
+                enabled: true,
+                days: Array.isArray(msg.days) && msg.days.length ? msg.days : [1, 2, 3, 4, 5],
+                startTime: minutesToTimeStr(startMin),
+                endTime: minutesToTimeStr(endMin)
+              }
+            ]
+          });
+
+          runtime.sky.onboarded = true;
+          runtime.sky.since = dateKeyFromMs(adjNowMs);
+          runtime.sky.lastTick = adjNowMs;
+          runtime.sky.putBackUntil = {};
+
+          await chrome.storage.local.set({ settings: nextSettings });
+          await saveRuntime(runtime);
+          await updateBadge(nextSettings, runtime);
+          sendResponse({
+            ok: true,
+            settings: nextSettings,
+            runtime,
+            focusState: getFocusState(nextSettings, runtime, now),
+            tonight: computeTonight(nextSettings, runtime, realNow)
+          });
+          return;
+        }
+
+        if (op === 'dismissAway') {
+          runtime.sky.away = null;
+          await saveRuntime(runtime);
+          sendResponse({ ok: true, runtime, tonight: computeTonight(settings, runtime, realNow) });
+          return;
+        }
+
+        if (op === 'putBack') {
+          const host = normalizeDomain(msg.host);
+          if (!host) {
+            sendResponse({ ok: false, error: 'Invalid window host.' });
+            return;
+          }
+          if (state.isStrictLocked) {
+            if (msg.unlockProof) {
+              const verified = await verifyUnlockProof(msg.unlockProof, settings);
+              if (!verified.ok) {
+                sendResponse({ ok: false, error: verified.error, strictLocked: true });
+                return;
+              }
+            } else {
+              sendResponse({
+                ok: false,
+                error: 'Shutters are locked during your hours. Verify unlock or use a timed Step-out.',
+                strictLocked: true
+              });
+              return;
+            }
+          }
+          const until = t.endsAt && t.endsAt > adjNowMs ? t.endsAt : adjNowMs + 4 * 3600_000;
+          runtime.sky.putBackUntil[host] = until;
+          await saveRuntime(runtime);
+          await updateBadge(settings, runtime);
+          sendResponse({
+            ok: true,
+            runtime,
+            focusState: getFocusState(settings, runtime, now),
+            tonight: computeTonight(settings, runtime, realNow)
+          });
+          return;
+        }
+
+        if (op === 'setAside') {
+          const host = normalizeDomain(msg.host);
+          if (host && runtime.sky.putBackUntil) {
+            delete runtime.sky.putBackUntil[host];
+          }
+          await saveRuntime(runtime);
+          await updateBadge(settings, runtime);
+          sendResponse({
+            ok: true,
+            runtime,
+            focusState: getFocusState(settings, runtime, now),
+            tonight: computeTonight(settings, runtime, realNow)
+          });
+          return;
+        }
+
+        if (op === 'rest') {
+          const wantRest = Boolean(msg.on);
+          if (wantRest && state.isStrictLocked) {
+            if (msg.unlockProof) {
+              const verified = await verifyUnlockProof(msg.unlockProof, settings);
+              if (!verified.ok) {
+                sendResponse({ ok: false, error: verified.error, strictLocked: true });
+                return;
+              }
+            } else {
+              sendResponse({
+                ok: false,
+                error: 'Shutters are locked. Verify unlock to rest tonight, or take a timed Step-out.',
+                strictLocked: true
+              });
+              return;
+            }
+          }
+          const rec = ensureEvening(settings, runtime, t.date);
+          rec.rest = wantRest;
+          if (wantRest && runtime.activeDetox) {
+            runtime.activeDetox = null;
+          }
+          await saveRuntime(runtime);
+          await updateBadge(settings, runtime);
+          sendResponse({
+            ok: true,
+            runtime,
+            focusState: getFocusState(settings, runtime, new Date(adjNowMs)),
+            tonight: computeTonight(settings, runtime, realNow)
+          });
+          return;
+        }
+
+        // Dev Clock simulation operations (extension pages only)
+        if (op === 'advance') {
+          const delta = Number(msg.ms) || 0;
+          runtime.sky.clockOffset = (Number(runtime.sky.clockOffset) || 0) + delta;
+          accrueSky(settings, runtime, realNow, false);
+        } else if (op === 'resetClock') {
+          runtime.sky.clockOffset = 0;
+          runtime.sky.lastTick = realNow;
+        } else if (op === 'lightNow') {
+          const rec = ensureEvening(settings, runtime, t.date);
+          rec.slots = Math.max(rec.slots || 0, slotsFor(windowsFor(settings, runtime, t.date)), 1);
+          const curStars = starsFrom(rec.kept || 0, rec.slots);
+          if (curStars < rec.slots) rec.kept = (curStars + 1) * HALF;
+        } else if (op === 'jumpEnd') {
+          if (t.endsAt && t.endsAt > adjNowMs) {
+            runtime.sky.clockOffset = (Number(runtime.sky.clockOffset) || 0) + (t.endsAt - adjNowMs + 60_000);
+            accrueSky(settings, runtime, realNow, false);
+          }
+        } else if (op === 'simulateWeek' || op === 'simulateMonth') {
+          const daysCount = op === 'simulateMonth' ? 24 : 6;
+          const ratios = [1, 0.75, 0, 1, 0.5, 0.875, 0.625];
+          const earliest = addDays(t.date, -daysCount);
+          if (!runtime.sky.since || runtime.sky.since > earliest) runtime.sky.since = earliest;
+          for (let i = 1; i <= daysCount; i++) {
+            const k = addDays(t.date, -i);
+            const sl = Math.max(4, slotsFor(windowsFor(settings, runtime, k)) || 8);
+            const ratio = ratios[i % ratios.length];
+            runtime.sky.evenings[k] = {
+              date: k,
+              slots: sl,
+              kept: Math.round(sl * ratio) * HALF,
+              rest: ratio === 0
+            };
+          }
+        }
+
+        await saveRuntime(runtime);
+        await updateBadge(settings, runtime);
+        const nextAdj = realNow + (Number(runtime.sky.clockOffset) || 0);
+        sendResponse({
+          ok: true,
+          runtime,
+          focusState: getFocusState(settings, runtime, new Date(nextAdj)),
+          tonight: computeTonight(settings, runtime, realNow)
+        });
         return;
       }
 
@@ -635,7 +1046,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         }
         await chrome.storage.local.set({ settings: nextSettings });
 
-        // Safely merge historical usageByDate if present (keep max seconds/opens per day/domain)
         if (payload.runtime && typeof payload.runtime.usageByDate === 'object') {
           if (!runtime.usageByDate) runtime.usageByDate = {};
           const dateRe = /^\d{4}-\d{2}-\d{2}$/;
@@ -656,11 +1066,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           if (Number(payload.runtime.completedDetoxCount) > (runtime.completedDetoxCount || 0)) {
             runtime.completedDetoxCount = Math.floor(Number(payload.runtime.completedDetoxCount));
           }
-          await saveRuntime(runtime);
         }
+        if (payload.runtime?.sky?.evenings && typeof payload.runtime.sky.evenings === 'object') {
+          runtime.sky.evenings = { ...runtime.sky.evenings, ...payload.runtime.sky.evenings };
+        }
+        await saveRuntime(runtime);
 
         await updateBadge(nextSettings, runtime);
-        sendResponse({ ok: true, settings: nextSettings, runtime, focusState: getFocusState(nextSettings, runtime, now) });
+        sendResponse({
+          ok: true,
+          settings: nextSettings,
+          runtime,
+          focusState: getFocusState(nextSettings, runtime, now),
+          tonight: computeTonight(nextSettings, runtime, realNow)
+        });
         return;
       }
 

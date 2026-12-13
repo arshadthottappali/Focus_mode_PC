@@ -121,22 +121,41 @@ export const DEFAULT_SETTINGS = {
     challengeCooldownSec: 20
   },
 
-  // Calm picture preference: 'rotate-daily', 'rotate-visit', or a specific picture id
+  // How a dark window answers when opened: 'soft' (curtain), 'breath' (8s breath), 'full' (shutters + Strict Mode)
+  windowAnswer: 'full',
+
+  // Calm picture preference: 'sky' (animated Your Own Sky), 'rotate-daily', 'rotate-visit', or a picture id
   calmPictureMode: 'rotate-daily',
 
   // User-uploaded calm pictures: [{ id, name, dataUrl, quote }]
-  customPictures: []
+  customPictures: [],
+
+  // Overlay style: 'sky' (Your Own Sky constellation & shutters) or 'art' (watercolor / custom photo backdrop)
+  overlayTheme: 'sky'
+};
+
+export const DEFAULT_SKY_RUNTIME = {
+  onboarded: false,
+  since: null,
+  evenings: {},
+  sessions: [],
+  putBackUntil: {},
+  lastTick: 0,
+  clockOffset: 0,
+  away: null
 };
 
 export const DEFAULT_RUNTIME = {
-  // Active on-demand Detox session: { startedAt, endsAt, label } | null
+  // Active on-demand Detox / Focus-Now session: { startedAt, endsAt, label } | null
   activeDetox: null,
-  // Active break window: { startedAt, endsAt, type: 'emergency' | 'periodic' } | null
+  // Active break / step-out window: { startedAt, endsAt, type: 'emergency' | 'hard-pause' | 'periodic' } | null
   activeBreak: null,
   // Daily counters keyed by YYYY-MM-DD
   emergencyBreaksUsed: {},
   // Usage stats keyed by YYYY-MM-DD -> { [domain]: { seconds, opens, warned } }
   usageByDate: {},
   // Completed focus/detox session count
-  completedDetoxCount: 0
+  completedDetoxCount: 0,
+  // v2 "Your Own Sky" constellation & window state
+  sky: structuredClone(DEFAULT_SKY_RUNTIME)
 };

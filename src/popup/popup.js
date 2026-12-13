@@ -1,516 +1,574 @@
+import { extractDomainFromUrl, normalizeDomain } from '../shared/engine.js';
 import {
-  formatCountdown,
-  formatDuration,
-  extractDomainFromUrl,
-  normalizeDomain,
-  getNextScheduleText
-} from '../shared/engine.js';
+  HALF,
+  describeSky,
+  duration,
+  getFacadeWindows,
+  isFirstNight,
+  screensFor,
+  siteName,
+  statusLines
+} from '../shared/sky-core.js';
+import {
+  applySkyVars,
+  createArrowSvg,
+  createConstellationSvg,
+  createLiveIconSvg,
+  createRooftopsSvg,
+  createSwitch,
+  el,
+  mountSkyBackdrop,
+  updateRooftopsSvg
+} from '../shared/sky-scene.js';
 
-const masterToggle = document.getElementById('masterToggle');
-const modeBadge = document.getElementById('modeBadge');
-const heroBg = document.getElementById('heroBg');
-const statusDot = document.getElementById('statusDot');
-const statusLabel = document.getElementById('statusLabel');
-const countdownText = document.getElementById('countdownText');
-const countdownSub = document.getElementById('countdownSub');
-const heroActions = document.getElementById('heroActions');
-const strictChip = document.getElementById('strictChip');
-const usageList = document.getElementById('usageList');
-const todayTotal = document.getElementById('todayTotal');
-const toastMsg = document.getElementById('toastMsg');
-
-const strictPanel = document.getElementById('strictPanel');
-const strictDesc = document.getElementById('strictDesc');
-const strictPinBox = document.getElementById('strictPinBox');
-const strictPinInput = document.getElementById('strictPinInput');
-const strictPinSubmit = document.getElementById('strictPinSubmit');
-const strictChallengeBox = document.getElementById('strictChallengeBox');
-const challengeCodeEl = document.getElementById('challengeCode');
-const challengeInput = document.getElementById('challengeInput');
-const challengeSubmit = document.getElementById('challengeSubmit');
-
-let currentData = null;
-let ticker = null;
-let pendingStrictAction = null;
-let activeChallenge = '';
-let challengeCooldownTimer = null;
-let challengeSecondsLeft = 0;
-
-function showToast(text, isError = false) {
-  toastMsg.textContent = text;
-  toastMsg.classList.remove('hidden', 'error');
-  if (isError) toastMsg.classList.add('error');
-  setTimeout(() => toastMsg.classList.add('hidden'), 3200);
-}
-
-function send(msg) {
+function sendMsg(payload) {
   return new Promise((resolve) => {
-    chrome.runtime.sendMessage(msg, (res) => {
-      resolve(res || { ok: false, error: 'No response' });
-    });
+    try {
+      chrome.runtime.sendMessage(payload, (res) => resolve(res || { ok: false }));
+    } catch {
+      resolve({ ok: false });
+    }
   });
 }
 
-function renderHeroTimer() {
-  if (!currentData) return;
-  const { focusState, settings } = currentData;
-  const now = Date.now();
-
-  if (focusState.activeBreak) {
-    const rem = focusState.activeBreak.endsAt - now;
-    if (rem <= 0) {
-      refresh();
-      return;
-    }
-    statusDot.className = 'status-dot break';
-    statusLabel.textContent =
-      focusState.activeBreak.type === 'periodic'
-        ? 'Periodic Break'
-        : focusState.activeBreak.type === 'hard-pause'
-          ? '15m Pause Active'
-          : 'Quick Break';
-    countdownText.textContent = formatCountdown(rem);
-    countdownSub.textContent = 'Focus resumes automatically when timer ends';
-    return;
-  }
-
-  if (focusState.isBlocking && focusState.endsAt) {
-    const rem = focusState.endsAt - now;
-    if (rem <= 0) {
-      refresh();
-      return;
-    }
-    statusDot.className = 'status-dot active';
-    statusLabel.textContent = focusState.primaryReason?.name || 'Focus Active';
-    countdownText.textContent = formatCountdown(rem);
-    const endStr = new Date(focusState.endsAt).toLocaleTimeString([], {
-      hour: 'numeric',
-      minute: '2-digit'
-    });
-    const siteCount = (settings.blockedSites || []).length;
-    countdownSub.textContent =
-      settings.blockingMode === 'allowlist'
-        ? `Free at ${endStr} · Allowing work sites only`
-        : `Free at ${endStr} · Hiding feeds & ${siteCount} site${siteCount === 1 ? '' : 's'}`;
-    return;
-  }
-
-  if (!settings.masterEnabled) {
-    statusDot.className = 'status-dot';
-    statusLabel.textContent = 'Schedules Paused';
-    countdownText.textContent = 'Off';
-    countdownSub.textContent = 'Flip the switch above to turn schedules back on';
-    return;
-  }
-
-  statusDot.className = 'status-dot';
-  statusLabel.textContent = 'Free Time';
-  countdownText.textContent = 'Relaxed';
-  countdownSub.textContent =
-    focusState.exceededUsageDomains.length > 0
-      ? `${focusState.exceededUsageDomains.length} site(s) locked for hitting today's time limit`
-      : getNextScheduleText(settings, new Date(now));
+function openSkyPage(hash = '') {
+  const url = chrome.runtime.getURL(`src/options/options.html${hash ? `#${hash}` : ''}`);
+  chrome.tabs.create({ url });
+  window.close();
 }
 
-function render() {
-  if (!currentData) return;
-  const { settings, runtime, focusState, calmPicture } = currentData;
+function openWelcomePage() {
+  const url = chrome.runtime.getURL('src/welcome/welcome.html');
+  chrome.tabs.create({ url });
+  window.close();
+}
 
-  masterToggle.checked = Boolean(settings.masterEnabled);
-  const lockIcon = document.getElementById('toggleLockIcon');
-  if (lockIcon) lockIcon.classList.toggle('hidden', !focusState.isStrictLocked);
-  modeBadge.textContent =
-    settings.blockingMode === 'allowlist' ? 'Work Sites Only' : 'Blocking Distractions';
-  strictChip.textContent = settings.strictMode.enabled ? '🔒 Strict ON' : 'Easy Toggle';
+const FOCUS_PRESETS = [30, 60, 120, 240];
 
-  const heroImgUrl =
-    typeof calmPicture?.dataUrl === 'string' && calmPicture.dataUrl.startsWith('data:image/')
-      ? calmPicture.dataUrl
-      : chrome.runtime.getURL(calmPicture.path);
-  heroBg.style.backgroundImage = `url("${heroImgUrl}")`;
-  renderHeroTimer();
+(async function initPopup() {
+  const app = document.getElementById('app');
+  if (!app) return;
 
-  // Hero action buttons
-  heroActions.innerHTML = '';
-  if (focusState.activeBreak) {
-    const btn = document.createElement('button');
-    btn.className = 'hero-btn';
-    btn.textContent = 'Resume Focus Now';
-    btn.addEventListener('click', async () => {
-      await send({ type: 'END_BREAK_NOW' });
-      await refresh();
+  let settings = null;
+  let runtime = null;
+  let tonight = null;
+  let activeTabDomain = '';
+  let chosenMins = 60;
+  let customMins = '';
+  let prevStars = null;
+
+  // Inline task state inside ground (either Strict Mode unlock or 15m Hard-Task step-out)
+  let inlineMode = null; // null | { kind: 'unlock', pendingAction, code, secs, timer } | { kind: 'hard-pause', code, secs, dur, timer }
+
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tab?.url) activeTabDomain = extractDomainFromUrl(tab.url);
+  } catch {
+    // ignore
+  }
+
+  const backdrop = mountSkyBackdrop(app, { cloudy: false });
+
+  const topRow = el('div', 'popup-top');
+  const copyBox = el('div', 'popup-copy');
+  copyBox.setAttribute('aria-live', 'polite');
+  const constBtn = el('button', 'popup-const');
+  constBtn.type = 'button';
+  constBtn.setAttribute('aria-label', 'Open your sky');
+  constBtn.addEventListener('click', () => openSkyPage('tonight'));
+
+  const roofsWrap = el('div', 'popup-roofs');
+  const roofsSvg = createRooftopsSvg({ screens: [false] });
+  roofsWrap.appendChild(roofsSvg);
+
+  const ground = el('footer', 'ground popup-ground');
+  app.append(topRow, copyBox, constBtn, roofsWrap, ground);
+
+  function clearInlineMode() {
+    if (inlineMode?.timer) clearInterval(inlineMode.timer);
+    inlineMode = null;
+  }
+
+  async function requestInlineUnlock(pendingAction, reasonLabel) {
+    clearInlineMode();
+    const method = settings?.strictMode?.unlockMethod || 'challenge';
+    if (method === 'none') {
+      inlineMode = { kind: 'unbreakable', message: 'Shutters are set to Unbreakable until your hours end.' };
+      renderGround();
+      return;
+    }
+    if (method === 'pin') {
+      inlineMode = { kind: 'unlock-pin', pendingAction, reasonLabel, error: '' };
+      renderGround();
+      return;
+    }
+    const ch = await sendMsg({ type: 'GET_UNLOCK_CHALLENGE' });
+    if (!ch?.ok) return;
+    inlineMode = {
+      kind: 'unlock-challenge',
+      pendingAction,
+      reasonLabel,
+      code: ch.code,
+      secs: ch.cooldownSec || 20,
+      typed: '',
+      error: '',
+      timer: null
+    };
+    inlineMode.timer = setInterval(() => {
+      if (!inlineMode || inlineMode.kind !== 'unlock-challenge') return;
+      inlineMode.secs = Math.max(0, inlineMode.secs - 1);
+      const submitBtn = ground.querySelector('[data-unlock-submit]');
+      if (submitBtn) {
+        const matched = inlineMode.typed === inlineMode.code;
+        submitBtn.disabled = inlineMode.secs > 0 || !matched;
+        submitBtn.textContent = inlineMode.secs > 0 ? `Wait ${inlineMode.secs}s…` : 'Unlock';
+      }
+      if (inlineMode.secs === 0 && inlineMode.timer) {
+        clearInterval(inlineMode.timer);
+        inlineMode.timer = null;
+      }
+    }, 1000);
+    renderGround();
+  }
+
+  async function requestHardPauseInline() {
+    clearInlineMode();
+    const res = await sendMsg({ type: 'REQUEST_HARD_PAUSE_CHALLENGE' });
+    if (!res?.ok) return;
+    inlineMode = {
+      kind: 'hard-pause',
+      code: res.code,
+      secs: res.cooldownSec || 25,
+      dur: res.durationMin || 15,
+      typed: '',
+      error: '',
+      timer: null
+    };
+    inlineMode.timer = setInterval(() => {
+      if (!inlineMode || inlineMode.kind !== 'hard-pause') return;
+      inlineMode.secs = Math.max(0, inlineMode.secs - 1);
+      const submitBtn = ground.querySelector('[data-hard-submit]');
+      if (submitBtn) {
+        const matched = inlineMode.typed === inlineMode.code;
+        submitBtn.disabled = inlineMode.secs > 0 || !matched;
+        submitBtn.textContent = inlineMode.secs > 0 ? `Wait ${inlineMode.secs}s…` : `Step out ${inlineMode.dur}m`;
+      }
+      if (inlineMode.secs === 0 && inlineMode.timer) {
+        clearInterval(inlineMode.timer);
+        inlineMode.timer = null;
+      }
+    }, 1000);
+    renderGround();
+  }
+
+  async function refreshState() {
+    const res = await sendMsg({ type: 'GET_STATE' });
+    if (!res?.ok) return;
+    settings = res.settings;
+    runtime = res.runtime;
+    tonight = res.tonight;
+    renderAll();
+  }
+
+  function renderAll() {
+    if (!settings || !runtime || !tonight) return;
+    applySkyVars(tonight.depth ?? 0.08, false);
+    backdrop.setCloudy(tonight.phase === 'rest');
+    updateRooftopsSvg(roofsSvg, { screens: screensFor(tonight) });
+
+    // Header
+    topRow.replaceChildren();
+    const held = tonight.phase === 'paused' || tonight.phase === 'break';
+    const flareNow = prevStars !== null && tonight.stars > prevStars;
+    prevStars = tonight.stars;
+    const prog = tonight.stars >= tonight.slots && tonight.slots > 0 ? 1 : tonight.progress / HALF;
+    topRow.append(
+      createLiveIconSvg({ size: 26, progress: prog, stars: tonight.stars, held, off: !settings.masterEnabled, flareNow }),
+      el('span', 'serif', 'Focus Mode')
+    );
+    const spacer = el('span', 'ml-auto');
+    const masterSwitch = createSwitch({
+      checked: settings.masterEnabled,
+      label: 'Focus Mode',
+      onSky: true,
+      locked: settings.masterEnabled && tonight.isStrictLocked,
+      async onChange(nextOn) {
+        const res = await sendMsg({ type: 'TOGGLE_MASTER', enabled: nextOn });
+        if (res?.strictLocked) {
+          await requestInlineUnlock(
+            (proof) => sendMsg({ type: 'TOGGLE_MASTER', enabled: false, unlockProof: proof }),
+            'Switch off Focus Mode early'
+          );
+          return;
+        }
+        await refreshState();
+      }
     });
-    heroActions.appendChild(btn);
-  } else if (focusState.isBlocking) {
-    if (settings.breaks.emergencyEnabled && focusState.emergencyRemaining > 0) {
-      const btn = document.createElement('button');
-      btn.className = 'hero-btn';
-      btn.textContent = `${settings.breaks.emergencyDurationMin}m Break (${focusState.emergencyRemaining} left)`;
-      btn.addEventListener('click', async () => {
-        const res = await send({ type: 'START_EMERGENCY_BREAK' });
-        if (!res.ok) showToast(res.error, true);
-        await refresh();
+    topRow.append(spacer, masterSwitch);
+
+    // Copy
+    const { head, sub } = statusLines(settings, runtime, tonight);
+    copyBox.replaceChildren(el('h1', 'serif', head), el('p', 'soft', sub));
+
+    // Constellation
+    const inHours = tonight.phase === 'active' || tonight.phase === 'paused' || tonight.phase === 'break';
+    const forming = inHours && tonight.stars < tonight.slots;
+    const awayStars = runtime.sky?.away?.stars;
+    constBtn.replaceChildren(
+      createConstellationSvg({
+        seed: tonight.date,
+        slots: Math.max(tonight.slots, 1),
+        stars: tonight.stars,
+        forming,
+        held,
+        progress: tonight.progress / HALF,
+        replayFrom: awayStars ? Math.max(0, tonight.stars - awayStars) : undefined,
+        igniteDelay: awayStars ? 0.6 : 0,
+        cloudy: tonight.phase === 'rest' || (tonight.phase === 'after' && tonight.stars === 0 && !isFirstNight(runtime, tonight)),
+        label: describeSky(tonight),
+        scale: 3.4
+      })
+    );
+
+    renderGround();
+  }
+
+  function renderGround() {
+    ground.replaceChildren();
+    if (!settings || !runtime || !tonight) return;
+
+    // 1. Inline Strict Unlock or 15m Hard-Task Step-out
+    if (inlineMode) {
+      const box = el('div', 'unlock-bar');
+      if (inlineMode.kind === 'unbreakable') {
+        box.append(
+          el('p', 'soft', inlineMode.message),
+          (() => {
+            const b = el('button', 'btn btn-line btn-sm', 'Got it');
+            b.type = 'button';
+            b.addEventListener('click', () => {
+              clearInlineMode();
+              renderGround();
+            });
+            return b;
+          })()
+        );
+      } else if (inlineMode.kind === 'unlock-pin') {
+        const title = el('span', 'smallcaps faint', `${inlineMode.reasonLabel} · Enter PIN`);
+        const row = el('div', 'row');
+        const inp = el('input', 'field');
+        inp.type = 'password';
+        inp.placeholder = '6+ char PIN';
+        inp.style.flex = '1';
+        inp.style.minHeight = '34px';
+        const okBtn = el('button', 'btn btn-primary btn-sm', 'Unlock');
+        okBtn.type = 'button';
+        const cancelBtn = el('button', 'btn-text', 'Cancel');
+        cancelBtn.type = 'button';
+        cancelBtn.addEventListener('click', () => {
+          clearInlineMode();
+          renderGround();
+        });
+        okBtn.addEventListener('click', async () => {
+          const r = await inlineMode.pendingAction({ type: 'pin', pin: inp.value });
+          if (r?.ok) {
+            clearInlineMode();
+            await refreshState();
+          } else {
+            inlineMode.error = r?.error || 'Incorrect PIN.';
+            renderGround();
+          }
+        });
+        row.append(inp, okBtn, cancelBtn);
+        box.append(title, row);
+        if (inlineMode.error) {
+          const err = el('p', '', inlineMode.error);
+          err.style.color = '#ffd9a0';
+          err.style.fontSize = '0.76rem';
+          box.appendChild(err);
+        }
+      } else if (inlineMode.kind === 'unlock-challenge' || inlineMode.kind === 'hard-pause') {
+        const isHard = inlineMode.kind === 'hard-pause';
+        const title = el(
+          'span',
+          'smallcaps faint',
+          isHard ? `Step out ${inlineMode.dur}m · Type code (no paste)` : `${inlineMode.reasonLabel}`
+        );
+        const codeEl = el('div', 'challenge-code', inlineMode.code);
+        const row = el('div', 'row');
+        const inp = el('input', 'field');
+        inp.placeholder = 'Type exact code…';
+        inp.style.flex = '1';
+        inp.style.minHeight = '34px';
+        inp.value = inlineMode.typed;
+        inp.addEventListener('paste', (e) => e.preventDefault());
+
+        const submitBtn = el(
+          'button',
+          'btn btn-primary btn-sm',
+          inlineMode.secs > 0 ? `Wait ${inlineMode.secs}s…` : isHard ? `Step out ${inlineMode.dur}m` : 'Unlock'
+        );
+        submitBtn.type = 'button';
+        submitBtn.disabled = inlineMode.secs > 0 || inlineMode.typed !== inlineMode.code;
+        if (isHard) submitBtn.dataset.hardSubmit = '1';
+        else submitBtn.dataset.unlockSubmit = '1';
+
+        inp.addEventListener('input', () => {
+          inlineMode.typed = inp.value;
+          submitBtn.disabled = inlineMode.secs > 0 || inlineMode.typed !== inlineMode.code;
+        });
+
+        const cancelBtn = el('button', 'btn-text', 'Cancel');
+        cancelBtn.type = 'button';
+        cancelBtn.addEventListener('click', () => {
+          clearInlineMode();
+          renderGround();
+        });
+
+        submitBtn.addEventListener('click', async () => {
+          const r = isHard
+            ? await sendMsg({ type: 'START_HARD_PAUSE', code: inlineMode.typed })
+            : await inlineMode.pendingAction({ type: 'challenge', code: inlineMode.typed });
+          if (r?.ok) {
+            clearInlineMode();
+            await refreshState();
+          } else {
+            inlineMode.error = r?.error || 'Verification failed.';
+            renderGround();
+          }
+        });
+
+        row.append(inp, submitBtn, cancelBtn);
+        box.append(title, codeEl, row);
+      }
+      ground.appendChild(box);
+      return;
+    }
+
+    // 2. First-run onboarding nudge if not onboarded yet
+    if (!runtime.sky?.onboarded) {
+      const nudge = el('div', 'row-between');
+      nudge.append(
+        el('span', 'soft', 'Set your hours & windows in 1 minute:'),
+        (() => {
+          const b = el('button', 'btn btn-primary btn-sm', 'Set your sky');
+          b.type = 'button';
+          b.appendChild(createArrowSvg(false, 14));
+          b.addEventListener('click', openWelcomePage);
+          return b;
+        })()
+      );
+      ground.appendChild(nudge);
+    } else if (runtime.sky?.away) {
+      const n = runtime.sky.away.stars;
+      const away = el('div', 'away popup-away');
+      away.setAttribute('role', 'status');
+      away.append(
+        el('span', 'serif', `While you were away, ${n} ${n === 1 ? 'star' : 'stars'} came out.`),
+        (() => {
+          const b = el('button', 'btn btn-primary btn-sm', 'Lovely');
+          b.type = 'button';
+          b.addEventListener('click', async () => {
+            await sendMsg({ type: 'SKY_ACTION', op: 'dismissAway' });
+            await refreshState();
+          });
+          return b;
+        })()
+      );
+      ground.appendChild(away);
+    } else if (tonight.phase === 'off') {
+      const box = el('div', 'row-between');
+      box.append(
+        el('span', 'soft', 'Focus Mode is off.'),
+        (() => {
+          const b = el('button', 'btn btn-primary', 'Switch back on');
+          b.type = 'button';
+          b.addEventListener('click', async () => {
+            await sendMsg({ type: 'TOGGLE_MASTER', enabled: true });
+            await refreshState();
+          });
+          return b;
+        })()
+      );
+      ground.appendChild(box);
+    } else if (tonight.phase === 'rest') {
+      const box = el('div', 'row-between');
+      box.append(
+        el('span', 'soft', 'Resting. Clouds spoil nothing.'),
+        (() => {
+          const b = el('button', 'btn btn-cream', 'Clear sky again');
+          b.type = 'button';
+          b.addEventListener('click', async () => {
+            await sendMsg({ type: 'SKY_ACTION', op: 'rest', on: false });
+            await refreshState();
+          });
+          return b;
+        })()
+      );
+      ground.appendChild(box);
+    } else if (tonight.phase === 'active' || tonight.phase === 'paused' || tonight.phase === 'break') {
+      const ctrlWrap = el('div', 'stack-sm');
+      const row = el('div', 'row-wrap');
+
+      if (tonight.phase === 'paused' && tonight.openSites.length) {
+        const label =
+          tonight.openSites.length === 1 ? `Set ${siteName(tonight.openSites[0])} aside` : 'Set windows aside';
+        const setAsideBtn = el('button', 'btn btn-primary', label);
+        setAsideBtn.type = 'button';
+        setAsideBtn.addEventListener('click', async () => {
+          for (const host of tonight.openSites) {
+            await sendMsg({ type: 'SKY_ACTION', op: 'setAside', host });
+          }
+          await refreshState();
+        });
+        row.appendChild(setAsideBtn);
+      }
+
+      if (tonight.phase === 'break') {
+        const backBtn = el('button', 'btn btn-cream', "I'm back");
+        backBtn.type = 'button';
+        backBtn.addEventListener('click', async () => {
+          await sendMsg({ type: 'END_BREAK_NOW' });
+          await refreshState();
+        });
+        row.appendChild(backBtn);
+      } else if (tonight.breaksLeft > 0 && settings.breaks?.emergencyEnabled) {
+        const dur = settings.breaks?.emergencyDurationMin || 5;
+        const stepBtn = el('button', 'btn btn-cream', `Step out ${dur} min`);
+        stepBtn.type = 'button';
+        stepBtn.addEventListener('click', async () => {
+          await sendMsg({ type: 'START_EMERGENCY_BREAK' });
+          await refreshState();
+        });
+        row.appendChild(stepBtn);
+      } else if (tonight.hardPauseAllowed) {
+        const hDur = settings.breaks?.hardPauseDurationMin || 15;
+        const hardBtn = el('button', 'btn btn-cream', `Step out ${hDur}m (Task)`);
+        hardBtn.type = 'button';
+        hardBtn.addEventListener('click', requestHardPauseInline);
+        row.appendChild(hardBtn);
+      }
+
+      const restBtn = el('button', 'btn btn-line', 'Rest tonight');
+      restBtn.type = 'button';
+      restBtn.addEventListener('click', async () => {
+        const res = await sendMsg({ type: 'SKY_ACTION', op: 'rest', on: true });
+        if (res?.strictLocked) {
+          await requestInlineUnlock(
+            (proof) => sendMsg({ type: 'SKY_ACTION', op: 'rest', on: true, unlockProof: proof }),
+            'Rest tonight'
+          );
+          return;
+        }
+        await refreshState();
       });
-      heroActions.appendChild(btn);
-    } else if (settings.breaks.hardPauseEnabled !== false) {
-      const dur = settings.breaks.hardPauseDurationMin || 15;
-      const btn = document.createElement('button');
-      btn.className = 'hero-btn';
-      btn.textContent = `Pause ${dur}m (Hard Task)`;
-      btn.addEventListener('click', () => openHardPauseTask());
-      heroActions.appendChild(btn);
-    }
-    if (runtime.activeDetox && runtime.activeDetox.endsAt > Date.now()) {
-      const btn = document.createElement('button');
-      btn.className = 'hero-btn';
-      btn.textContent = 'Stop Timer';
-      btn.addEventListener('click', () => handleEndDetox());
-      heroActions.appendChild(btn);
-    }
-  }
+      row.appendChild(restBtn);
 
-  // Blocked websites quick count & current tab button
-  const blockedList = settings.blockedSites || [];
-  const blockedCountHint = document.getElementById('blockedCountHint');
-  if (blockedCountHint) {
-    blockedCountHint.textContent = `${blockedList.length} site${blockedList.length === 1 ? '' : 's'}`;
-  }
-  updateCurrentTabBlockButton(blockedList);
-
-  // Usage summary
-  const todayMap = (runtime.usageByDate && runtime.usageByDate[focusState.dateKey]) || {};
-  const entries = Object.entries(todayMap)
-    .map(([domain, stat]) => ({ domain, seconds: stat.seconds || 0, opens: stat.opens || 0 }))
-    .sort((a, b) => b.seconds - a.seconds);
-
-  const totalSec = entries.reduce((sum, e) => sum + e.seconds, 0);
-  todayTotal.textContent = formatDuration(totalSec);
-
-  if (entries.length === 0) {
-    usageList.innerHTML = '<div class="empty-note">No tracked browsing yet today.</div>';
-  } else {
-    usageList.textContent = '';
-    for (const item of entries.slice(0, 4)) {
-      const row = document.createElement('div');
-      row.className = 'usage-row';
-      const domEl = document.createElement('span');
-      domEl.className = 'usage-domain';
-      domEl.textContent = item.domain;
-      const metaEl = document.createElement('span');
-      metaEl.className = 'usage-meta';
-      metaEl.textContent = `${formatDuration(item.seconds)} · ${item.opens} opens`;
-      row.append(domEl, metaEl);
-      usageList.appendChild(row);
-    }
-  }
-}
-
-function closeStrictPanel() {
-  strictPanel.classList.add('hidden');
-  pendingStrictAction = null;
-  if (challengeCooldownTimer) {
-    clearInterval(challengeCooldownTimer);
-    challengeCooldownTimer = null;
-  }
-}
-
-async function openHardPauseTask() {
-  const titleEl = document.getElementById('strictTitle');
-  const chal = await send({ type: 'REQUEST_HARD_PAUSE_CHALLENGE' });
-  if (!chal.ok) {
-    showToast(chal.error || 'Could not start pause task.', true);
-    return;
-  }
-  const dur = chal.durationMin || 15;
-  if (titleEl) titleEl.textContent = `Pause Focus for ${dur} Minutes`;
-  strictPanel.classList.remove('hidden');
-  strictPinBox.classList.add('hidden');
-  strictChallengeBox.classList.remove('hidden');
-
-  strictDesc.textContent =
-    `Quick 5m breaks are used up today. Complete this hard task to pause Focus Mode for ${dur} minutes (resumes automatically).`;
-  activeChallenge = chal.code;
-  challengeCodeEl.textContent = activeChallenge;
-  challengeInput.value = '';
-
-  pendingStrictAction = async (proof) => {
-    const res = await send({ type: 'START_HARD_PAUSE', code: proof.code });
-    if (!res.ok) {
-      showToast(res.error || 'Could not start pause.', true);
-      return false;
-    }
-    showToast(`Paused for ${dur} minutes.`);
-    await refresh();
-    return true;
-  };
-
-  challengeSecondsLeft = chal.cooldownSec || 25;
-  const updateBtn = () => {
-    const matched = challengeInput.value === activeChallenge;
-    if (challengeSecondsLeft > 0) {
-      challengeSubmit.disabled = true;
-      challengeSubmit.textContent = `Wait ${challengeSecondsLeft}s…`;
-    } else if (!matched) {
-      challengeSubmit.disabled = true;
-      challengeSubmit.textContent = 'Type exact code';
-    } else {
-      challengeSubmit.disabled = false;
-      challengeSubmit.textContent = `Start ${dur}m Pause`;
-    }
-  };
-  updateBtn();
-
-  if (challengeCooldownTimer) clearInterval(challengeCooldownTimer);
-  challengeCooldownTimer = setInterval(() => {
-    challengeSecondsLeft = Math.max(0, challengeSecondsLeft - 1);
-    updateBtn();
-    if (challengeSecondsLeft === 0) {
-      clearInterval(challengeCooldownTimer);
-      challengeCooldownTimer = null;
-    }
-  }, 1000);
-
-  challengeInput.oninput = updateBtn;
-  challengeInput.focus();
-}
-
-async function openStrictUnlock(actionFn, reasonText) {
-  const titleEl = document.getElementById('strictTitle');
-  if (titleEl) titleEl.textContent = 'Strict Mode Protection';
-  const sm = currentData.settings.strictMode;
-  pendingStrictAction = actionFn;
-  strictPanel.classList.remove('hidden');
-  strictPinBox.classList.add('hidden');
-  strictChallengeBox.classList.add('hidden');
-
-  if (sm.unlockMethod === 'none') {
-    strictDesc.textContent = `${reasonText} Strict Mode is set to Unbreakable until the timer finishes.`;
-    return;
-  }
-
-  if (sm.unlockMethod === 'pin') {
-    strictDesc.textContent = `${reasonText} Enter your Strict Mode PIN to proceed.`;
-    strictPinInput.value = '';
-    strictPinBox.classList.remove('hidden');
-    strictPinInput.focus();
-    return;
-  }
-
-  // Challenge friction mode — request single-use challenge from service worker
-  strictDesc.textContent = `${reasonText} Complete the typing challenge and wait out the cooldown to unlock.`;
-  const chal = await send({ type: 'GET_UNLOCK_CHALLENGE' });
-  if (!chal.ok) {
-    showToast(chal.error || 'Could not generate challenge.', true);
-    closeStrictPanel();
-    return;
-  }
-
-  activeChallenge = chal.code;
-  challengeCodeEl.textContent = activeChallenge;
-  challengeInput.value = '';
-  strictChallengeBox.classList.remove('hidden');
-
-  challengeSecondsLeft = chal.cooldownSec || 20;
-  const updateBtn = () => {
-    const matched = challengeInput.value === activeChallenge;
-    if (challengeSecondsLeft > 0) {
-      challengeSubmit.disabled = true;
-      challengeSubmit.textContent = `Wait ${challengeSecondsLeft}s…`;
-    } else if (!matched) {
-      challengeSubmit.disabled = true;
-      challengeSubmit.textContent = 'Type exact code to unlock';
-    } else {
-      challengeSubmit.disabled = false;
-      challengeSubmit.textContent = 'Unlock Now';
-    }
-  };
-  updateBtn();
-
-  if (challengeCooldownTimer) clearInterval(challengeCooldownTimer);
-  challengeCooldownTimer = setInterval(() => {
-    challengeSecondsLeft = Math.max(0, challengeSecondsLeft - 1);
-    updateBtn();
-    if (challengeSecondsLeft === 0) {
-      clearInterval(challengeCooldownTimer);
-      challengeCooldownTimer = null;
-    }
-  }, 1000);
-
-  challengeInput.oninput = updateBtn;
-}
-
-async function handleEndDetox() {
-  const res = await send({ type: 'END_DETOX' });
-  if (res.ok) {
-    showToast('Detox ended.');
-    await refresh();
-    return;
-  }
-  if (res.strictLocked) {
-    openStrictUnlock(async (unlockProof) => {
-      const retry = await send({ type: 'END_DETOX', unlockProof });
-      if (!retry.ok) {
-        showToast(retry.error || 'Unlock failed.', true);
-        return false;
+      ctrlWrap.appendChild(row);
+      if (tonight.phase !== 'break') {
+        const note = el(
+          'p',
+          'faint',
+          tonight.breaksLeft > 0
+            ? `${tonight.breaksLeft} quick ${tonight.breaksLeft === 1 ? 'step-out' : 'step-outs'} left. Stars wait while you're out.`
+            : 'Quick step-outs used. Need 15m urgently? Complete the typing task.'
+        );
+        note.style.fontSize = '0.78rem';
+        ctrlWrap.appendChild(note);
       }
-      showToast('Detox unlocked.');
-      await refresh();
-      return true;
-    }, res.error);
-  } else {
-    showToast(res.error || 'Could not end detox.', true);
-  }
-}
-
-masterToggle.addEventListener('change', async () => {
-  const desired = masterToggle.checked;
-  const res = await send({ type: 'TOGGLE_MASTER', enabled: desired });
-  if (res.ok) {
-    await refresh();
-    return;
-  }
-  masterToggle.checked = !desired;
-  if (res.strictLocked) {
-    openStrictUnlock(async (unlockProof) => {
-      const retry = await send({ type: 'TOGGLE_MASTER', enabled: desired, unlockProof });
-      if (!retry.ok) {
-        showToast(retry.error || 'Unlock failed.', true);
-        return false;
-      }
-      showToast('Focus Mode turned off.');
-      await refresh();
-      return true;
-    }, res.error);
-  } else {
-    showToast(res.error || 'Action blocked.', true);
-  }
-});
-
-document.getElementById('closeStrictBtn').addEventListener('click', closeStrictPanel);
-
-strictPinSubmit.addEventListener('click', async () => {
-  if (!pendingStrictAction) return;
-  const ok = await pendingStrictAction({ type: 'pin', pin: strictPinInput.value });
-  if (ok) closeStrictPanel();
-});
-
-challengeInput.addEventListener('paste', (e) => {
-  e.preventDefault();
-  showToast('Pasting is disabled for the challenge.', true);
-});
-
-challengeSubmit.addEventListener('click', async () => {
-  if (challengeInput.value !== activeChallenge || challengeSecondsLeft > 0 || !pendingStrictAction) return;
-  const ok = await pendingStrictAction({ type: 'challenge', code: challengeInput.value });
-  if (ok) closeStrictPanel();
-});
-
-document.querySelectorAll('.chip[data-min]').forEach((btn) => {
-  btn.addEventListener('click', async () => {
-    const minutes = Number(btn.dataset.min);
-    const res = await send({ type: 'START_DETOX', minutes });
-    if (!res.ok) {
-      showToast(res.error, true);
+      ground.appendChild(ctrlWrap);
     } else {
-      showToast(`Detox started for ${minutes} minutes.`);
+      // Focus right now chips
+      const fnWrap = el('div', 'stack-sm');
+      fnWrap.appendChild(el('span', 'smallcaps faint', 'Focus right now'));
+      const row = el('div', 'row-wrap');
+      row.style.gap = '6px';
+      for (const m of FOCUS_PRESETS) {
+        const chip = el('button', 'chip', duration(m));
+        chip.type = 'button';
+        chip.setAttribute('aria-pressed', String(!customMins && chosenMins === m));
+        chip.addEventListener('click', () => {
+          chosenMins = m;
+          customMins = '';
+          renderGround();
+        });
+        row.appendChild(chip);
+      }
+      const cInp = el('input', 'field');
+      cInp.placeholder = 'min';
+      cInp.inputMode = 'numeric';
+      cInp.style.width = '56px';
+      cInp.style.minHeight = '32px';
+      cInp.style.padding = '0 8px';
+      cInp.style.borderRadius = '999px';
+      cInp.style.textAlign = 'center';
+      cInp.value = customMins;
+
+      const startBtn = el('button', 'btn btn-primary ml-auto', 'Start');
+      startBtn.type = 'button';
+
+      const getValidMins = () => {
+        if (!customMins) return chosenMins;
+        const n = Number(customMins);
+        return Number.isFinite(n) && n >= 5 && n <= 720 ? Math.round(n) : null;
+      };
+
+      cInp.addEventListener('input', () => {
+        customMins = cInp.value.replace(/[^0-9]/g, '').slice(0, 3);
+        startBtn.disabled = getValidMins() === null;
+      });
+      startBtn.disabled = getValidMins() === null;
+      startBtn.addEventListener('click', async () => {
+        const mins = getValidMins();
+        if (!mins) return;
+        await sendMsg({ type: 'START_DETOX', minutes: mins, label: `Focus (${duration(mins)})` });
+        await refreshState();
+      });
+
+      row.append(cInp, startBtn);
+      fnWrap.appendChild(row);
+      ground.appendChild(fnWrap);
     }
-    await refresh();
-  });
-});
 
-document.getElementById('startCustomDetox').addEventListener('click', async () => {
-  const input = document.getElementById('customMinutes');
-  const minutes = Number(input.value);
-  if (!minutes || minutes < 1) {
-    showToast('Enter a valid number of minutes.', true);
-    return;
-  }
-  const res = await send({ type: 'START_DETOX', minutes });
-  if (!res.ok) {
-    showToast(res.error, true);
-  } else {
-    input.value = '';
-    showToast(`Detox started for ${minutes} minutes.`);
-  }
-  await refresh();
-});
+    // Bottom footer links + 1-click current tab shutter
+    const linksRow = el('div', 'popup-links');
+    const wins = getFacadeWindows(settings, runtime);
+    const darkCount = wins.filter((w) => w.dark).length;
 
-async function quickBlockSite(rawInput) {
-  if (!currentData) return;
-  const norm = normalizeDomain(rawInput);
-  if (!norm) {
-    showToast('Enter a valid website (e.g. facebook.com).', true);
-    return;
-  }
-  const next = structuredClone(currentData.settings);
-  if (next.blockedSites.includes(norm)) {
-    showToast(`${norm} is already blocked.`);
-    return;
-  }
-  next.blockedSites.push(norm);
-  const res = await send({ type: 'SAVE_SETTINGS', settings: next });
-  if (!res.ok) {
-    showToast(res.error || 'Could not block site.', true);
-    return;
-  }
-  showToast(`Blocked ${norm}`);
-  await refresh();
-}
-
-function updateCurrentTabBlockButton(blockedList) {
-  const btn = document.getElementById('blockCurrentSiteBtn');
-  if (!btn) return;
-  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    const tab = tabs && tabs[0];
-    const domain = tab?.url ? extractDomainFromUrl(tab.url) : '';
-    if (!domain || blockedList.includes(domain)) {
-      btn.classList.add('hidden');
-      btn.dataset.domain = '';
-      return;
+    if (activeTabDomain && !activeTabDomain.includes('chrome.google.com') && !activeTabDomain.includes('addons.mozilla.org')) {
+      const cleanTab = normalizeDomain(activeTabDomain);
+      const alreadyBlocked = wins.some((w) => w.host === cleanTab || cleanTab.endsWith(`.${w.host}`));
+      const quickBtn = el(
+        'button',
+        'btn-text',
+        alreadyBlocked ? `✓ ${siteName(cleanTab)} dark` : `+ Shut ${siteName(cleanTab)}`
+      );
+      quickBtn.type = 'button';
+      quickBtn.style.fontSize = '0.8rem';
+      quickBtn.disabled = alreadyBlocked;
+      quickBtn.addEventListener('click', async () => {
+        if (alreadyBlocked) return;
+        const nextSites = [...new Set([...(settings.blockedSites || []), cleanTab])];
+        await sendMsg({ type: 'SAVE_SETTINGS', settings: { ...settings, blockedSites: nextSites } });
+        await refreshState();
+      });
+      linksRow.appendChild(quickBtn);
+    } else {
+      const winLink = el('button', 'btn-text', `${darkCount} ${darkCount === 1 ? 'window' : 'windows'} dark`);
+      winLink.type = 'button';
+      winLink.style.fontSize = '0.8rem';
+      winLink.addEventListener('click', () => openSkyPage('windows'));
+      linksRow.appendChild(winLink);
     }
-    btn.dataset.domain = domain;
-    btn.textContent = `+ Block ${domain}`;
-    btn.classList.remove('hidden');
-  });
-}
 
-document.getElementById('blockCurrentSiteBtn').addEventListener('click', (e) => {
-  const dom = e.currentTarget.dataset.domain;
-  if (dom) quickBlockSite(dom);
-});
+    const skyBtn = el('button', 'btn btn-line btn-sm', 'Open your sky');
+    skyBtn.type = 'button';
+    skyBtn.appendChild(createArrowSvg(false, 14));
+    skyBtn.addEventListener('click', () => openSkyPage('tonight'));
+    linksRow.appendChild(skyBtn);
 
-document.getElementById('quickBlockBtn').addEventListener('click', () => {
-  const input = document.getElementById('quickBlockInput');
-  quickBlockSite(input.value);
-  input.value = '';
-});
-
-document.getElementById('quickBlockInput').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') {
-    const input = e.currentTarget;
-    quickBlockSite(input.value);
-    input.value = '';
+    ground.appendChild(linksRow);
   }
-});
 
-document.getElementById('usageToggleBtn').addEventListener('click', (e) => {
-  const expanded = usageList.classList.toggle('hidden') === false;
-  e.currentTarget.setAttribute('aria-expanded', String(expanded));
-  const caret = document.getElementById('usageCaret');
-  if (caret) caret.textContent = expanded ? '▴' : '▾';
-});
-
-document.getElementById('openOptionsBtn').addEventListener('click', () => {
-  chrome.runtime.openOptionsPage();
-});
-
-async function refresh() {
-  const res = await send({ type: 'GET_STATE' });
-  if (res.ok) {
-    currentData = res;
-    render();
-  }
-}
-
-refresh();
-ticker = setInterval(renderHeroTimer, 1000);
+  await refreshState();
+})();
