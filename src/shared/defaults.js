@@ -124,14 +124,17 @@ export const DEFAULT_SETTINGS = {
   // How a dark window answers when opened: 'soft' (curtain), 'breath' (8s breath), 'full' (shutters + Strict Mode)
   windowAnswer: 'full',
 
-  // Calm picture preference: 'sky' (animated Your Own Sky), 'rotate-daily', 'rotate-visit', or a picture id
+  // Active UI theme across Popup & Settings: 'classic' (v1 clean dashboard) or 'sky' (v2 Your Own Sky)
+  uiTheme: 'classic',
+
+  // Calm picture preference: 'rotate-daily', 'rotate-visit', or a picture id
   calmPictureMode: 'rotate-daily',
 
   // User-uploaded calm pictures: [{ id, name, dataUrl, quote }]
   customPictures: [],
 
-  // Overlay style: 'sky' (Your Own Sky constellation & shutters) or 'art' (watercolor / custom photo backdrop)
-  overlayTheme: 'sky'
+  // Blocked-site screen theme: 'match' (follows uiTheme), 'classic' (calm nature photo + quote), or 'sky' (constellation & rooftops)
+  overlayTheme: 'match'
 };
 
 export const DEFAULT_SKY_RUNTIME = {

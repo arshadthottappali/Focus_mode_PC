@@ -319,7 +319,469 @@
     }
   }
 
-  /* ---------- main Sky Shadow-DOM overlay ---------- */
+  /* ---------- Classic Calm Photo + Quote Shadow-DOM overlay ---------- */
+
+  function formatCountdown(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    if (h > 0) {
+      return `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+    }
+    return `${m}m ${String(s).padStart(2, '0')}s`;
+  }
+
+  function mountClassicOverlay(host, shadow, policy, calmPicture, settings, imgUrl) {
+    const isFull = policy.action === 'block-full';
+    const isYtHome = policy.target === 'youtube-home';
+    const endsAt = policy.endsAt;
+    const endClock = clockStr(endsAt);
+    const emergencyRem = Number(policy.state?.emergencyRemaining) || 0;
+    const emergencyAllowed = Boolean(settings?.breaks?.emergencyEnabled) && emergencyRem > 0;
+    const emergencyDur = Number(settings?.breaks?.emergencyDurationMin) || 5;
+    const hardPauseAllowed = !emergencyAllowed && settings?.breaks?.hardPauseEnabled !== false;
+    const hardPauseDur = Number(settings?.breaks?.hardPauseDurationMin) || 15;
+
+    const classicSig = [
+      'classic',
+      policy.action,
+      policy.target || '',
+      policy.reason || '',
+      endsAt || 0,
+      emergencyAllowed ? emergencyRem : 0,
+      hardPauseAllowed ? 1 : 0,
+      calmPicture?.id || ''
+    ].join('|');
+
+    if (host.dataset.sig === classicSig && shadow.getElementById('fm-card')) {
+      return;
+    }
+    clearTimers();
+    host.dataset.sig = classicSig;
+    host.dataset.constSig = '';
+
+    // Pure static template string (zero ${...} interpolation for strict Mozilla AMO safety)
+    shadow.innerHTML = `
+      <style>
+        :host {
+          all: initial;
+          position: fixed;
+          top: var(--fm-top, 0px);
+          left: var(--fm-left, 0px);
+          right: 0;
+          bottom: 0;
+          z-index: 2147483640;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+          color: #f7f5f0;
+          background: #1c2824;
+          overflow: hidden;
+        }
+        .backdrop {
+          position: absolute;
+          inset: 0;
+          background-size: cover;
+          background-position: center;
+          filter: brightness(0.74) saturate(0.95);
+          transform: scale(1.02);
+        }
+        .scrim {
+          position: absolute;
+          inset: 0;
+          background: radial-gradient(circle at center, rgba(20, 31, 27, 0.32) 0%, rgba(15, 24, 21, 0.72) 100%);
+        }
+        .card {
+          position: relative;
+          z-index: 2;
+          max-width: 520px;
+          width: calc(100% - 40px);
+          padding: 36px 34px;
+          border-radius: 22px;
+          background: rgba(20, 32, 28, 0.62);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+          border: 1px solid rgba(244, 241, 234, 0.18);
+          box-shadow: 0 24px 64px rgba(0, 0, 0, 0.38);
+          text-align: center;
+          animation: fmFadeIn 0.35s ease-out;
+          transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        .card.art-only {
+          opacity: 0;
+          transform: scale(0.97);
+          pointer-events: none;
+        }
+        .art-toggle {
+          position: absolute;
+          bottom: 14px;
+          left: 20px;
+          z-index: 3;
+          background: rgba(20, 32, 28, 0.45);
+          color: rgba(247, 245, 240, 0.8);
+          border: 1px solid rgba(244, 241, 234, 0.18);
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
+          padding: 6px 12px;
+          border-radius: 999px;
+          font-size: 11.5px;
+          font-weight: 500;
+          letter-spacing: 0.02em;
+        }
+        .art-toggle:hover {
+          background: rgba(20, 32, 28, 0.68);
+          color: #ffffff;
+        }
+        @keyframes fmFadeIn {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          padding: 6px 14px;
+          border-radius: 999px;
+          background: rgba(244, 241, 234, 0.13);
+          border: 1px solid rgba(244, 241, 234, 0.2);
+          font-size: 12px;
+          font-weight: 600;
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+          color: #dce9e2;
+          margin-bottom: 18px;
+        }
+        .dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #86d4a8;
+          box-shadow: 0 0 10px #86d4a8;
+        }
+        .heading {
+          margin: 0 0 8px 0;
+          font-size: 15px;
+          font-weight: 500;
+          color: rgba(247, 245, 240, 0.8);
+          letter-spacing: 0.02em;
+        }
+        .countdown {
+          margin: 0 0 6px 0;
+          font-size: 46px;
+          font-weight: 700;
+          letter-spacing: -0.02em;
+          font-variant-numeric: tabular-nums;
+          color: #ffffff;
+          line-height: 1.1;
+        }
+        .until {
+          margin: 0 0 22px 0;
+          font-size: 13px;
+          color: rgba(220, 233, 226, 0.82);
+        }
+        .quote {
+          margin: 0 0 26px 0;
+          font-size: 15px;
+          line-height: 1.55;
+          font-style: italic;
+          color: rgba(247, 245, 240, 0.9);
+          padding-top: 18px;
+          border-top: 1px solid rgba(244, 241, 234, 0.14);
+        }
+        .hint {
+          display: none;
+          margin: 0 0 18px 0;
+          font-size: 12.5px;
+          color: rgba(220, 233, 226, 0.72);
+        }
+        .actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          justify-content: center;
+        }
+        button {
+          cursor: pointer;
+          border: none;
+          border-radius: 10px;
+          padding: 10px 16px;
+          font-size: 13px;
+          font-weight: 600;
+          font-family: inherit;
+          transition: transform 0.12s ease, background 0.15s ease;
+        }
+        button:active {
+          transform: scale(0.98);
+        }
+        button:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+        }
+        .btn-primary-classic {
+          background: #4c9a7b;
+          color: #ffffff;
+        }
+        .btn-primary-classic:hover:not(:disabled) {
+          background: #3f8569;
+        }
+        .btn-break {
+          background: rgba(244, 241, 234, 0.16);
+          color: #f7f5f0;
+          border: 1px solid rgba(244, 241, 234, 0.28);
+        }
+        .btn-break:hover:not(:disabled) {
+          background: rgba(244, 241, 234, 0.26);
+        }
+        .hard-box {
+          display: none;
+          margin-top: 18px;
+          padding: 16px;
+          border-radius: 14px;
+          background: rgba(12, 20, 17, 0.58);
+          border: 1px solid rgba(244, 241, 234, 0.2);
+          text-align: left;
+        }
+        .hard-box.open {
+          display: block;
+        }
+        .hard-title {
+          margin: 0 0 6px 0;
+          font-size: 13px;
+          font-weight: 700;
+          color: #f3d999;
+        }
+        .hard-sub {
+          margin: 0 0 10px 0;
+          font-size: 12px;
+          color: rgba(220, 233, 226, 0.85);
+          line-height: 1.45;
+        }
+        .hard-code {
+          user-select: none;
+          -webkit-user-select: none;
+          padding: 10px;
+          border-radius: 8px;
+          background: rgba(0, 0, 0, 0.35);
+          border: 1px dashed rgba(244, 241, 234, 0.3);
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 12px;
+          letter-spacing: 0.04em;
+          word-break: break-all;
+          color: #ffffff;
+          margin-bottom: 10px;
+        }
+        .hard-input {
+          width: 100%;
+          box-sizing: border-box;
+          padding: 9px 11px;
+          border-radius: 8px;
+          border: 1px solid rgba(244, 241, 234, 0.28);
+          background: rgba(255, 255, 255, 0.1);
+          color: #ffffff;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 12.5px;
+          outline: none;
+          margin-bottom: 10px;
+        }
+        .hard-input::placeholder {
+          color: rgba(247, 245, 240, 0.5);
+        }
+        .hard-row {
+          display: flex;
+          gap: 8px;
+          justify-content: flex-end;
+        }
+        .art-caption {
+          position: absolute;
+          bottom: 16px;
+          right: 22px;
+          z-index: 2;
+          font-size: 11.5px;
+          color: rgba(247, 245, 240, 0.65);
+          letter-spacing: 0.03em;
+        }
+      </style>
+      <div class="backdrop" id="fm-backdrop"></div>
+      <div class="scrim"></div>
+      <div class="card" id="fm-card">
+        <div class="pill"><span class="dot"></span><span id="fm-reason"></span></div>
+        <p class="heading">You're free in</p>
+        <div class="countdown" id="fm-countdown">--:--</div>
+        <p class="until" id="fm-until"></p>
+        <p class="quote" id="fm-quote"></p>
+        <p class="hint" id="fm-hint"></p>
+        <div class="actions" id="fm-actions"></div>
+        <div class="hard-box" id="fm-hard-box">
+          <p class="hard-title" id="fm-hard-title"></p>
+          <p class="hard-sub" id="fm-hard-sub"></p>
+          <div class="hard-code" id="fm-hard-code">Loading…</div>
+          <input type="text" class="hard-input" id="fm-hard-input" placeholder="Type exact code here…" autocomplete="off" />
+          <div class="hard-row">
+            <button type="button" class="btn-break" id="fm-hard-cancel">Cancel</button>
+            <button type="button" class="btn-primary-classic" id="fm-hard-submit" disabled>Wait…</button>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="art-toggle" id="fm-art-toggle">View art</button>
+      <div class="art-caption" id="fm-caption"></div>
+    `;
+
+    shadow.getElementById('fm-backdrop').style.backgroundImage = `url("${imgUrl}")`;
+    shadow.getElementById('fm-reason').textContent = policy.reason || 'Focus Mode';
+    shadow.getElementById('fm-quote').textContent = `“${calmPicture?.quote || 'Stay present.'}”`;
+    shadow.getElementById('fm-until').textContent = endClock ? `Ends at ${endClock}` : '';
+    shadow.getElementById('fm-caption').textContent = `${calmPicture?.name || 'Calm Picture'} · Focus Mode`;
+    shadow.getElementById('fm-hard-title').textContent =
+      `Quick 5m breaks used up — Complete task to pause for ${hardPauseDur} minutes`;
+    shadow.getElementById('fm-hard-sub').textContent =
+      `Type the exact code below (copy/paste disabled) and wait for the timer. Focus resumes automatically after ${hardPauseDur}m.`;
+
+    const hintText = hintForTarget(policy);
+    const hintEl = shadow.getElementById('fm-hint');
+    if (hintText) {
+      hintEl.textContent = hintText;
+      hintEl.style.display = 'block';
+    }
+
+    const actionsEl = shadow.getElementById('fm-actions');
+    const backBtn = document.createElement('button');
+    backBtn.type = 'button';
+    backBtn.className = 'btn-primary-classic';
+    backBtn.textContent = !isFull && isYtHome ? '↑ Search YouTube above' : '← Go Back';
+    backBtn.addEventListener('click', () => {
+      if (!isFull && isYtHome) {
+        const ytInput = document.querySelector('input#search, input[name="search_query"]');
+        if (ytInput) {
+          ytInput.focus();
+          return;
+        }
+      }
+      if (history.length > 1) history.back();
+      else location.href = 'about:blank';
+    });
+    actionsEl.appendChild(backBtn);
+
+    if (emergencyAllowed) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn-break';
+      b.id = 'fm-break-btn';
+      b.textContent = `Take ${emergencyDur}m Quick Break (${emergencyRem} left today)`;
+      b.addEventListener('click', () => {
+        chrome.runtime.sendMessage({ type: 'START_EMERGENCY_BREAK' }, (res) => {
+          if (res?.ok) evaluateAndApply();
+        });
+      });
+      actionsEl.appendChild(b);
+    }
+
+    if (hardPauseAllowed) {
+      const hb = document.createElement('button');
+      hb.type = 'button';
+      hb.className = 'btn-break';
+      hb.id = 'fm-hard-pause-btn';
+      hb.textContent = `Pause for ${hardPauseDur}m (Hard Task)`;
+      actionsEl.appendChild(hb);
+
+      let hardTimer = null;
+      let targetCode = '';
+      let secsLeft = 0;
+      const hardBox = shadow.getElementById('fm-hard-box');
+      const codeEl = shadow.getElementById('fm-hard-code');
+      const inputEl = shadow.getElementById('fm-hard-input');
+      const submitEl = shadow.getElementById('fm-hard-submit');
+
+      const syncHardBtn = () => {
+        const matched = targetCode && inputEl.value === targetCode;
+        if (secsLeft > 0) {
+          submitEl.disabled = true;
+          submitEl.textContent = `Wait ${secsLeft}s…`;
+        } else if (!matched) {
+          submitEl.disabled = true;
+          submitEl.textContent = 'Type exact code';
+        } else {
+          submitEl.disabled = false;
+          submitEl.textContent = `Pause ${hardPauseDur}m`;
+        }
+      };
+
+      hb.addEventListener('click', () => {
+        chrome.runtime.sendMessage({ type: 'REQUEST_HARD_PAUSE_CHALLENGE' }, (res) => {
+          if (!res?.ok) return;
+          host.dataset.hardTaskOpen = '1';
+          targetCode = res.code;
+          secsLeft = res.cooldownSec || 25;
+          codeEl.textContent = targetCode;
+          inputEl.value = '';
+          hardBox.classList.add('open');
+          hb.style.display = 'none';
+          syncHardBtn();
+          inputEl.focus();
+
+          if (hardTimer) clearInterval(hardTimer);
+          hardTimer = setInterval(() => {
+            secsLeft = Math.max(0, secsLeft - 1);
+            syncHardBtn();
+            if (secsLeft === 0) {
+              clearInterval(hardTimer);
+              hardTimer = null;
+            }
+          }, 1000);
+        });
+      });
+
+      inputEl.addEventListener('paste', (e) => e.preventDefault());
+      inputEl.addEventListener('input', syncHardBtn);
+
+      shadow.getElementById('fm-hard-cancel').addEventListener('click', () => {
+        if (hardTimer) clearInterval(hardTimer);
+        host.dataset.hardTaskOpen = '0';
+        hardBox.classList.remove('open');
+        hb.style.display = '';
+      });
+
+      submitEl.addEventListener('click', () => {
+        if (submitEl.disabled) return;
+        chrome.runtime.sendMessage({ type: 'START_HARD_PAUSE', code: inputEl.value }, (res) => {
+          if (res?.ok) {
+            if (hardTimer) clearInterval(hardTimer);
+            host.dataset.hardTaskOpen = '0';
+            evaluateAndApply();
+          }
+        });
+      });
+    }
+
+    const artToggleBtn = shadow.getElementById('fm-art-toggle');
+    const cardEl = shadow.getElementById('fm-card');
+    if (artToggleBtn && cardEl) {
+      artToggleBtn.addEventListener('click', () => {
+        const hiding = cardEl.classList.toggle('art-only');
+        artToggleBtn.textContent = hiding ? 'Show timer' : 'View art';
+      });
+    }
+
+    const countdownEl = shadow.getElementById('fm-countdown');
+    const updateTimer = () => {
+      if (!endsAt) {
+        countdownEl.textContent = 'Active';
+        return;
+      }
+      const remaining = endsAt - Date.now();
+      if (remaining <= 0) {
+        host.dataset.hardTaskOpen = '0';
+        evaluateAndApply();
+        return;
+      }
+      countdownEl.textContent = formatCountdown(remaining);
+    };
+    updateTimer();
+    countdownInterval = setInterval(updateTimer, 1000);
+  }
+
+  /* ---------- main Shadow-DOM overlay router (Classic or Sky) ---------- */
 
   function mountOverlay(policy, calmPicture, tonight, settings) {
     const isFull = policy.action === 'block-full';
@@ -345,15 +807,6 @@
       typeof calmPicture?.dataUrl === 'string' && calmPicture.dataUrl.startsWith('data:image/')
         ? calmPicture.dataUrl
         : chrome.runtime.getURL(calmPicture?.path || 'assets/calm/misty-lake.jpg');
-    const endsAt = policy.endsAt;
-    const endClock = clockStr(endsAt);
-    const answerKind = policy.state?.isStrictLocked ? 'full' : (settings?.windowAnswer || 'full');
-    const emergencyRem = Number(policy.state?.emergencyRemaining) || 0;
-    const emergencyAllowed = Boolean(settings?.breaks?.emergencyEnabled) && emergencyRem > 0;
-    const emergencyDur = Number(settings?.breaks?.emergencyDurationMin) || 5;
-    const hardPauseAllowed = !emergencyAllowed && settings?.breaks?.hardPauseEnabled !== false;
-    const hardPauseDur = Number(settings?.breaks?.hardPauseDurationMin) || 15;
-    const showArtByDefault = settings?.overlayTheme === 'art';
 
     let topOffset = '0px';
     let leftOffset = '0px';
@@ -371,7 +824,32 @@
     host.style.setProperty('--fm-left', leftOffset);
     host.style.setProperty('--site-glow', glowFor(location.hostname));
 
+    const effectiveOverlay =
+      settings?.effectiveOverlay === 'sky' || settings?.overlayTheme === 'sky'
+        ? 'sky'
+        : settings?.effectiveOverlay === 'classic' || settings?.overlayTheme === 'classic' || settings?.overlayTheme === 'art'
+          ? 'classic'
+          : settings?.uiTheme === 'sky'
+            ? 'sky'
+            : 'classic';
+
+    if (effectiveOverlay === 'classic') {
+      mountClassicOverlay(host, shadow, policy, calmPicture, settings, imgUrl);
+      return;
+    }
+
+    const endsAt = policy.endsAt;
+    const endClock = clockStr(endsAt);
+    const answerKind = policy.state?.isStrictLocked ? 'full' : (settings?.windowAnswer || 'full');
+    const emergencyRem = Number(policy.state?.emergencyRemaining) || 0;
+    const emergencyAllowed = Boolean(settings?.breaks?.emergencyEnabled) && emergencyRem > 0;
+    const emergencyDur = Number(settings?.breaks?.emergencyDurationMin) || 5;
+    const hardPauseAllowed = !emergencyAllowed && settings?.breaks?.hardPauseEnabled !== false;
+    const hardPauseDur = Number(settings?.breaks?.hardPauseDurationMin) || 15;
+    const showArtByDefault = false;
+
     const overlaySig = [
+      'sky',
       policy.action,
       policy.target || '',
       policy.reason || '',
@@ -379,8 +857,7 @@
       answerKind,
       emergencyAllowed ? emergencyRem : 0,
       hardPauseAllowed ? 1 : 0,
-      calmPicture?.id || '',
-      showArtByDefault ? 'art' : 'sky'
+      calmPicture?.id || ''
     ].join('|');
 
     if (host.dataset.sig === overlaySig && shadow.getElementById('fm-const-slot')) {
@@ -398,6 +875,7 @@
       }
       return;
     }
+    clearTimers();
     host.dataset.sig = overlaySig;
     host.dataset.constSig = `${tonight?.date || ''}|${tonight?.slots || 0}|${tonight?.stars || 0}|${Math.round((Number(tonight?.progress) || 0) * 2)}`;
 

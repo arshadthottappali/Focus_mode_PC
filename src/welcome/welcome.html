@@ -3,11 +3,95 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Focus Mode — Set Your Sky</title>
-  <link rel="stylesheet" href="../shared/sky.css" />
+  <title>Welcome to Focus Mode — Choose Your Theme</title>
+  <link rel="stylesheet" href="welcome.css" />
 </head>
 <body>
-  <main id="app" class="scene welcome rig"></main>
-  <script type="module" src="./welcome.js"></script>
+  <main class="chooser-page">
+    <header class="chooser-head">
+      <span class="privacy-badge">100% Local &amp; Private · Zero Tracking</span>
+      <h1>Choose your Focus Mode style</h1>
+      <p>Both themes share all features — surgical YouTube Shorts &amp; Instagram feed hiding, schedules, daily limits, and Strict Mode. Switch between them anytime in 1 click.</p>
+    </header>
+
+    <section class="theme-grid" aria-label="Theme options">
+      <!-- Classic Mode Card -->
+      <article class="theme-card classic-card">
+        <div class="preview classic-preview">
+          <div class="classic-preview-card">
+            <span class="cp-pill"><span class="cp-dot"></span> WORKDAY FOCUS</span>
+            <strong class="cp-timer">1h 42m</strong>
+            <span class="cp-quote">“Still water reflects the sky clearly.”</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="card-head-row">
+            <img src="../../assets/icons/classic-48.png" alt="Classic theme icon" class="card-icon" />
+            <div>
+              <h2>☀ Classic Calm</h2>
+              <span class="card-tag">Clean Dashboard &amp; Nature Photography</span>
+            </div>
+          </div>
+          <p>Crisp schedule &amp; usage-stats dashboard paired with serene mountain, forest, and zen garden photography on blocked sites.</p>
+          <ul class="feat-list">
+            <li>30-second 3-step setup</li>
+            <li>Clear countdown timer &amp; daily usage breakdown</li>
+            <li>Upload your own calm photos &amp; quotes</li>
+          </ul>
+          <button type="button" class="choose-btn classic-btn" id="chooseClassicBtn">
+            Set up Classic Calm →
+          </button>
+        </div>
+      </article>
+
+      <!-- Your Own Sky Card -->
+      <article class="theme-card sky-card">
+        <div class="preview sky-preview">
+          <div class="sky-stars" aria-hidden="true">
+            <span class="st s1"></span>
+            <span class="st s2"></span>
+            <span class="st s3"></span>
+            <span class="st s4"></span>
+            <svg class="sky-const-svg" viewBox="0 0 220 80">
+              <polyline points="28,54 78,28 134,42 188,20" fill="none" stroke="rgba(255,243,218,0.42)" stroke-width="1.4" stroke-dasharray="3 4" />
+              <circle cx="28" cy="54" r="4" fill="#fff3da" />
+              <circle cx="78" cy="28" r="4.5" fill="#fff3da" />
+              <circle cx="134" cy="42" r="4" fill="#fff3da" />
+              <circle cx="188" cy="20" r="3.5" fill="rgba(255,217,160,0.55)" />
+            </svg>
+          </div>
+          <div class="sky-roof-bar" aria-hidden="true"></div>
+          <div class="sky-caption">
+            <strong>4 stars · 2 h kept</strong>
+            <span>Every 30 minutes of focus lights a star</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="card-head-row">
+            <img src="../../assets/icons/icon-48.png" alt="Your Own Sky theme icon" class="card-icon" />
+            <div>
+              <h2>✦ Your Own Sky</h2>
+              <span class="card-tag">Interactive Dusk Sky, Stars &amp; Shutters</span>
+            </div>
+          </div>
+          <p>Close wooden shutters on distracting sites and watch your evening constellation fill one half-hour star at a time — zero red, zero guilt.</p>
+          <ul class="feat-list">
+            <li>1 star = 30 minutes kept (earned stars never go out)</li>
+            <li>Tactile window shutters, hours arc &amp; monthly sky</li>
+            <li>Live-filling golden star icon in your browser toolbar</li>
+          </ul>
+          <button type="button" class="choose-btn sky-btn-cta" id="chooseSkyBtn">
+            Set up Your Own Sky →
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <footer class="chooser-foot">
+      Not sure? Pick either one — you can toggle <strong>☀ Classic</strong> ↔ <strong>✦ Sky</strong> anytime from the toolbar popup or settings without losing a single schedule, site, or star.
+    </footer>
+  </main>
+
+  <script type="module" src="welcome.js"></script>
 </body>
 </html>

@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEFAULT_RUNTIME, DEFAULT_SETTINGS } from '../src/shared/defaults.js';
-import { evaluateUrlPolicy, getFocusState, validateStrictSettingsChange } from '../src/shared/engine.js';
+import {
+  evaluateUrlPolicy,
+  getFocusState,
+  mergeSettings,
+  resolveOverlayTheme,
+  validateStrictSettingsChange
+} from '../src/shared/engine.js';
 import {
   HALF,
   ROOFTOP_PLAN,
@@ -171,3 +177,40 @@ test('Migration, Week/Month before-vs-cloudy rules, Facade synthesis, and WCAG s
   assert.equal(computeMonthStars(settings, runtime, thu1400), 0);
   assert.ok(computeMonthNights(settings, runtime, thu1400).length >= 1);
 });
+
+test('Optional Classic <-> Sky theme switch preserves v1 Classic default, supports mix-and-match overlay, and works during Strict Mode', () => {
+  // 1. Existing v1.1.2 saved settings without uiTheme keep Classic Mode by default
+  const v1Migrated = mergeSettings({ masterEnabled: true, blockedSites: ['reddit.com'] });
+  assert.equal(v1Migrated.uiTheme, 'classic');
+  assert.equal(v1Migrated.overlayTheme, 'match');
+  assert.equal(resolveOverlayTheme(v1Migrated), 'classic');
+
+  // 2. Switching uiTheme to 'sky' with overlayTheme: 'match' switches blocked-site screen to 'sky' too
+  const skyMatched = mergeSettings({ uiTheme: 'sky', overlayTheme: 'match' });
+  assert.equal(skyMatched.uiTheme, 'sky');
+  assert.equal(resolveOverlayTheme(skyMatched), 'sky');
+
+  // 3. Mix-and-match: Classic UI + Sky blocked-site screen, or Sky UI + Classic calm photo screen
+  const classicWithSkyOverlay = mergeSettings({ uiTheme: 'classic', overlayTheme: 'sky' });
+  assert.equal(resolveOverlayTheme(classicWithSkyOverlay), 'sky');
+
+  const skyWithClassicOverlay = mergeSettings({ uiTheme: 'sky', overlayTheme: 'classic' });
+  assert.equal(resolveOverlayTheme(skyWithClassicOverlay), 'classic');
+
+  // 4. Switching themes is allowed even during an active Unbreakable Strict Mode lockout
+  const wed1030 = new Date(makeLocalMs(2026, 12, 9, 10, 30));
+  const lockedPrev = mergeSettings({
+    uiTheme: 'classic',
+    overlayTheme: 'match',
+    strictMode: { enabled: true, unlockMethod: 'none', pinHash: '', challengeLength: 36, challengeCooldownSec: 20 }
+  });
+  const lockedNext = mergeSettings({
+    ...lockedPrev,
+    uiTheme: 'sky',
+    overlayTheme: 'classic'
+  });
+  const runtime = structuredClone(DEFAULT_RUNTIME);
+  assert.equal(getFocusState(lockedPrev, runtime, wed1030).isStrictLocked, true);
+  assert.equal(validateStrictSettingsChange(lockedPrev, lockedNext, runtime, wed1030).allowed, true);
+});
+

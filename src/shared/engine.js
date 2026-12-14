@@ -782,6 +782,16 @@ export async function verifyPin(pin, storedHash) {
 }
 
 /**
+ * Resolve which blocked-site screen theme should render ('classic' or 'sky').
+ */
+export function resolveOverlayTheme(settings) {
+  const ot = settings?.overlayTheme;
+  if (ot === 'classic' || ot === 'art') return 'classic';
+  if (ot === 'sky') return 'sky';
+  return settings?.uiTheme === 'sky' ? 'sky' : 'classic';
+}
+
+/**
  * Deep-merge saved settings with defaults and sanitize bounds.
  */
 export function mergeSettings(saved) {
@@ -820,11 +830,20 @@ export function mergeSettings(saved) {
   if (windowAnswer !== 'soft' && windowAnswer !== 'breath' && windowAnswer !== 'full') {
     windowAnswer = mergedStrict.enabled ? 'full' : 'breath';
   }
-  const overlayTheme = saved.overlayTheme === 'art' ? 'art' : 'sky';
+  const uiTheme = saved.uiTheme === 'sky' ? 'sky' : 'classic';
+  let overlayTheme = 'match';
+  if (!saved.uiTheme) {
+    overlayTheme = saved.overlayTheme === 'art' || saved.overlayTheme === 'classic' ? 'classic' : 'match';
+  } else if (saved.overlayTheme === 'classic' || saved.overlayTheme === 'art') {
+    overlayTheme = 'classic';
+  } else if (saved.overlayTheme === 'sky') {
+    overlayTheme = 'sky';
+  }
 
   return {
     ...DEFAULT_SETTINGS,
     ...saved,
+    uiTheme,
     blockingMode: saved.blockingMode === 'allowlist' ? 'allowlist' : 'blocklist',
     windowAnswer,
     overlayTheme,

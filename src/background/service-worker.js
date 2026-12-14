@@ -9,7 +9,8 @@ import {
   pickCalmPicture,
   generateChallengeString,
   verifyPin,
-  mergeSettings
+  mergeSettings,
+  resolveOverlayTheme
 } from '../shared/engine.js';
 import {
   HALF,
@@ -251,6 +252,57 @@ function drawLiveStarIconData(size, progress, held, off) {
 async function updateBadge(settings, runtime) {
   const nowMs = Date.now() + (Number(runtime?.sky?.clockOffset) || 0);
   const state = getFocusState(settings, runtime, new Date(nowMs));
+  const isSky = settings.uiTheme === 'sky';
+
+  try {
+    await chrome.action.setPopup({
+      popup: isSky ? 'src/popup/popup-sky.html' : 'src/popup/popup.html'
+    });
+  } catch {
+    // ignore
+  }
+
+  if (!isSky) {
+    let text = '';
+    let color = '#4a6b5d';
+    if (state.activeBreak) {
+      text = 'BRK';
+      color = '#b58938';
+    } else if (state.isBlocking) {
+      text = state.primaryReason?.source === 'detox' ? 'DTX' : 'ON';
+      color = '#2f6853';
+    } else if (!settings.masterEnabled) {
+      text = 'OFF';
+      color = '#8a9490';
+    } else if (state.exceededUsageDomains.length > 0) {
+      text = 'LIM';
+      color = '#a3483e';
+    }
+
+    await chrome.action.setBadgeText({ text });
+    await chrome.action.setBadgeBackgroundColor({ color });
+
+    const title = !settings.masterEnabled
+      ? 'Focus Mode · Off'
+      : state.isBlocking
+        ? 'Focus Mode · Active'
+        : 'Focus Mode';
+    await chrome.action.setTitle({ title });
+
+    try {
+      await chrome.action.setIcon({
+        path: {
+          16: chrome.runtime.getURL('assets/icons/classic-16.png'),
+          48: chrome.runtime.getURL('assets/icons/classic-48.png'),
+          128: chrome.runtime.getURL('assets/icons/classic-128.png')
+        }
+      });
+    } catch {
+      // ignore
+    }
+    return;
+  }
+
   const t = computeTonight(settings, runtime, Date.now());
   const onboarded = Boolean(runtime?.sky?.onboarded);
 
@@ -575,7 +627,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         feeds: settings.feeds,
         breaks: settings.breaks,
         windowAnswer: settings.windowAnswer,
-        overlayTheme: settings.overlayTheme
+        uiTheme: settings.uiTheme,
+        overlayTheme: settings.overlayTheme,
+        effectiveOverlay: resolveOverlayTheme(settings)
       };
       sendResponse({ ok: true, policy, calmPicture, tonight, settings: safeSettings });
       return;
@@ -839,6 +893,35 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return;
       }
 
+      case 'SET_THEME': {
+        const nextUiTheme = msg.uiTheme === 'sky' ? 'sky' : 'classic';
+        let nextOverlayTheme = settings.overlayTheme || 'match';
+        if (msg.overlayTheme === 'match' || msg.overlayTheme === 'classic' || msg.overlayTheme === 'sky') {
+          nextOverlayTheme = msg.overlayTheme;
+        }
+        const nextSettings = mergeSettings({
+          ...settings,
+          uiTheme: nextUiTheme,
+          overlayTheme: nextOverlayTheme
+        });
+        await chrome.storage.local.set({ settings: nextSettings });
+        if (msg.markOnboarded && !runtime.sky.onboarded) {
+          runtime.sky.onboarded = true;
+          runtime.sky.since = runtime.sky.since || dateKeyFromMs(adjNowMs);
+          runtime.sky.lastTick = runtime.sky.lastTick || adjNowMs;
+          await saveRuntime(runtime);
+        }
+        await updateBadge(nextSettings, runtime);
+        sendResponse({
+          ok: true,
+          settings: nextSettings,
+          runtime,
+          focusState: getFocusState(nextSettings, runtime, now),
+          tonight: computeTonight(nextSettings, runtime, realNow)
+        });
+        return;
+      }
+
       case 'SKY_ACTION': {
         const op = msg.op;
         const state = getFocusState(settings, runtime, now);
@@ -850,6 +933,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           const answer = msg.windowAnswer === 'soft' || msg.windowAnswer === 'breath' ? msg.windowAnswer : 'full';
           const darkHosts = Array.isArray(msg.sites) ? msg.sites.map(normalizeDomain).filter(Boolean) : [];
           const cleanFeeds = msg.cleanFeeds !== false;
+          const chosenTheme = msg.uiTheme === 'classic' ? 'classic' : 'sky';
 
           const nextFeeds = { ...settings.feeds };
           if (cleanFeeds) {
@@ -868,6 +952,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           const customSites = darkHosts.filter((h) => h !== 'youtube.com' && h !== 'instagram.com');
           const nextSettings = mergeSettings({
             ...settings,
+            uiTheme: chosenTheme,
+            overlayTheme: 'match',
             masterEnabled: true,
             windowAnswer: answer,
             strictMode: {
