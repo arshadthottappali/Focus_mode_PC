@@ -371,6 +371,36 @@
     host.style.setProperty('--fm-left', leftOffset);
     host.style.setProperty('--site-glow', glowFor(location.hostname));
 
+    const overlaySig = [
+      policy.action,
+      policy.target || '',
+      policy.reason || '',
+      endsAt || 0,
+      answerKind,
+      emergencyAllowed ? emergencyRem : 0,
+      hardPauseAllowed ? 1 : 0,
+      calmPicture?.id || '',
+      showArtByDefault ? 'art' : 'sky'
+    ].join('|');
+
+    if (host.dataset.sig === overlaySig && shadow.getElementById('fm-const-slot')) {
+      const existingSub = shadow.getElementById('fm-subline');
+      const existingConst = shadow.getElementById('fm-const-slot');
+      if (existingSub) {
+        existingSub.textContent = endClock
+          ? `It opens again by itself at ${endClock}. ${starsSummary(tonight?.stars || 0)}`
+          : starsSummary(tonight?.stars || 0);
+      }
+      const nextConstSig = `${tonight?.date || ''}|${tonight?.slots || 0}|${tonight?.stars || 0}|${Math.round((Number(tonight?.progress) || 0) * 2)}`;
+      if (existingConst && host.dataset.constSig !== nextConstSig) {
+        host.dataset.constSig = nextConstSig;
+        existingConst.replaceChildren(buildConstellationSvg(tonight, false));
+      }
+      return;
+    }
+    host.dataset.sig = overlaySig;
+    host.dataset.constSig = `${tonight?.date || ''}|${tonight?.slots || 0}|${tonight?.stars || 0}|${Math.round((Number(tonight?.progress) || 0) * 2)}`;
+
     // Pure static template string (zero ${...} interpolation for strict Mozilla AMO safety)
     shadow.innerHTML = `
       <style>
@@ -1371,7 +1401,8 @@
   }, 600);
 
   if (chrome?.storage?.onChanged) {
-    chrome.storage.onChanged.addListener(() => {
+    chrome.storage.onChanged.addListener((_changes, area) => {
+      if (area && area !== 'local') return;
       scheduleEvaluation();
     });
   }

@@ -161,8 +161,8 @@ const FOCUS_PRESETS = [30, 60, 120, 240];
     renderGround();
   }
 
-  async function refreshState() {
-    const res = await sendMsg({ type: 'GET_STATE' });
+  async function refreshState(flush = false) {
+    const res = await sendMsg({ type: 'GET_STATE', flush });
     if (!res?.ok) return;
     settings = res.settings;
     runtime = res.runtime;
@@ -570,5 +570,5 @@ const FOCUS_PRESETS = [30, 60, 120, 240];
     ground.appendChild(linksRow);
   }
 
-  await refreshState();
+  await refreshState(true);
 })();

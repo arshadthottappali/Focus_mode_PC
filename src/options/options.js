@@ -365,48 +365,69 @@ function placeFromHash() {
     return false;
   }
 
-  async function refreshAll() {
-    const res = await sendMsg({ type: 'GET_STATE' });
-    if (!res?.ok) return;
-    settings = res.settings;
-    runtime = res.runtime;
-    tonight = res.tonight;
+  let lastNavSig = '';
+  let lastAwaySig = '';
+  let lastConstSig = '';
+  let lastWeekSig = '';
+  let lastArcSig = '';
+  let lastFacadeSig = '';
+  let lastMonthSig = '';
+  let lastCopySig = '';
+  let lastGroundSig = '';
+  let refreshInFlight = false;
 
-    // Evening closing ritual: once per day when hours finish with >=1 star
-    if (tonight.phase === 'after' && tonight.stars > 0 && place === 'tonight' && !ritual) {
-      try {
-        if (localStorage.getItem(RITUAL_KEY) !== tonight.date) {
-          localStorage.setItem(RITUAL_KEY, tonight.date);
-          ritual = 'settling';
-          window.setTimeout(() => {
-            ritual = 'settled';
-            go('week');
-            renderLayers();
-            renderCopy();
-          }, 2200 + tonight.stars * 240);
-          window.setTimeout(() => {
-            ritual = null;
-            renderLayers();
-            renderCopy();
-          }, 6500 + tonight.stars * 240);
+  async function refreshAll({ flush = false, backgroundTick = false } = {}) {
+    if (backgroundTick && refreshInFlight) return;
+    refreshInFlight = true;
+    try {
+      const res = await sendMsg({ type: 'GET_STATE', flush });
+      if (!res?.ok) return;
+      settings = res.settings;
+      runtime = res.runtime;
+      tonight = res.tonight;
+
+      // Evening closing ritual: once per day when hours finish with >=1 star
+      if (tonight.phase === 'after' && tonight.stars > 0 && place === 'tonight' && !ritual) {
+        try {
+          if (localStorage.getItem(RITUAL_KEY) !== tonight.date) {
+            localStorage.setItem(RITUAL_KEY, tonight.date);
+            ritual = 'settling';
+            window.setTimeout(() => {
+              ritual = 'settled';
+              go('week');
+              renderLayers();
+              renderCopy();
+            }, 2200 + tonight.stars * 240);
+            window.setTimeout(() => {
+              ritual = null;
+              renderLayers();
+              renderCopy();
+            }, 6500 + tonight.stars * 240);
+          }
+        } catch {
+          // ignore
         }
-      } catch {
-        // ignore
       }
-    }
 
-    applySkyVars(tonight.depth ?? 0.08, false);
-    backdrop.setCloudy(tonight.phase === 'rest');
-    updateTreatmentEl(treatEl, settings.windowAnswer || 'full');
-    renderNav();
-    renderAway();
-    renderLayers();
-    renderCopy();
-    renderGround();
+      applySkyVars(tonight.depth ?? 0.08, false);
+      backdrop.setCloudy(tonight.phase === 'rest');
+      updateTreatmentEl(treatEl, settings.windowAnswer || 'full');
+      renderNav();
+      renderAway();
+      renderLayers();
+      renderCopy();
+      renderGround(backgroundTick);
+    } finally {
+      refreshInFlight = false;
+    }
   }
 
   function renderNav() {
     if (!settings || !tonight) return;
+    const navSig = `${place}|${settings.masterEnabled}|${tonight.isStrictLocked}`;
+    if (navSig === lastNavSig) return;
+    lastNavSig = navSig;
+
     nav.replaceChildren();
     PLACES.forEach((p, i) => {
       const a = el('a', 'sky-btn', NAMES[p]);
@@ -442,9 +463,14 @@ function placeFromHash() {
   }
 
   function renderAway() {
+    const awayObj = runtime?.sky?.away;
+    const awaySig = awayObj ? `${awayObj.stars}|${awayObj.at}` : 'none';
+    if (awaySig === lastAwaySig) return;
+    lastAwaySig = awaySig;
+
     awayWrap.replaceChildren();
-    if (!runtime?.sky?.away) return;
-    const n = runtime.sky.away.stars;
+    if (!awayObj) return;
+    const n = awayObj.stars;
     const note = el('div', 'away sky-away');
     note.setAttribute('role', 'status');
     note.append(
@@ -477,126 +503,153 @@ function placeFromHash() {
     const lastStars = starsOn(settings, runtime, yesterday, today);
     const showLast = (tonight.phase === 'before' || tonight.phase === 'none') && tonight.stars === 0 && lastStars > 0;
     const awayCount = runtime.sky?.away?.stars;
+    const isCloudyTonight =
+      tonight.phase === 'rest' || (tonight.phase === 'after' && tonight.stars === 0 && !isFirstNight(runtime, tonight));
+    const progStep = Math.round((tonight.progress / HALF) * 20);
+    const constSig = showLast
+      ? `last|${yesterday}|${lastStars}`
+      : `now|${tonight.date}|${tonight.slots}|${tonight.stars}|${forming}|${held}|${progStep}|${awayCount || 0}|${ritual || ''}|${isCloudyTonight}`;
 
-    lConst.replaceChildren(
-      showLast
-        ? createConstellationSvg({
-            seed: yesterday,
-            slots: Math.max(slotsOn(settings, runtime, yesterday, today), 1),
-            stars: lastStars,
-            label: `Yesterday, ${lastStars} ${starsWord(lastStars)}`
-          })
-        : createConstellationSvg({
-            seed: tonight.date,
-            slots: Math.max(tonight.slots, 1),
-            stars: tonight.stars,
-            forming,
-            held,
-            progress: tonight.progress / HALF,
-            replayFrom: awayCount ? Math.max(0, tonight.stars - awayCount) : undefined,
-            igniteDelay: awayCount ? 0.8 : 0,
-            settling: ritual === 'settling',
-            cloudy: tonight.phase === 'rest' || (tonight.phase === 'after' && tonight.stars === 0 && !isFirstNight(runtime, tonight)),
-            label: describeSky(tonight)
-          })
-    );
+    if (constSig !== lastConstSig) {
+      lastConstSig = constSig;
+      lConst.replaceChildren(
+        showLast
+          ? createConstellationSvg({
+              seed: yesterday,
+              slots: Math.max(slotsOn(settings, runtime, yesterday, today), 1),
+              stars: lastStars,
+              label: `Yesterday, ${lastStars} ${starsWord(lastStars)}`
+            })
+          : createConstellationSvg({
+              seed: tonight.date,
+              slots: Math.max(tonight.slots, 1),
+              stars: tonight.stars,
+              forming,
+              held,
+              progress: tonight.progress / HALF,
+              replayFrom: awayCount ? Math.max(0, tonight.stars - awayCount) : undefined,
+              igniteDelay: awayCount ? 0.8 : 0,
+              settling: ritual === 'settling',
+              cloudy: isCloudyTonight,
+              label: describeSky(tonight)
+            })
+      );
+    }
 
     // 1. Week constellations
     const cols = computeWeekColumns(settings, runtime, Date.now());
-    lWeek.replaceChildren();
-    for (const col of cols) {
-      const fig = el('figure', 'week-night');
-      fig.dataset.today = String(col.isToday);
-      fig.dataset.future = String(col.isFuture);
-      fig.dataset.before = String(col.before);
-      fig.dataset.just = String(Boolean(col.isToday && ritual === 'settled'));
-      fig.appendChild(
-        createConstellationSvg({
-          seed: col.date,
-          slots: Math.max(col.slots, col.stars, 1),
-          stars: col.stars,
-          cloudy: col.cloudy,
-          forming: col.isToday && forming,
-          held,
-          progress: tonight.progress / HALF,
-          quiet: !col.isFuture && !col.isToday,
-          scale: 5.5,
-          glow: false,
-          label: eveningAria(
-            col.weekday,
-            col.stars,
-            col.isToday ? 'today' : col.isFuture ? 'still to come' : col.before ? 'before your sky began' : col.cloudy ? 'cloudy' : undefined
-          )
-        })
-      );
-      const cap = el('figcaption');
-      const subLbl = col.before
-        ? 'before'
-        : col.date === runtime.sky?.since && !col.stars && !col.cloudy && !col.isFuture && col.slots
-          ? 'sky began'
-          : col.isFuture
-            ? col.slots
-              ? 'to come'
-              : 'free'
-            : col.cloudy
-              ? 'cloudy'
-              : col.slots || col.stars
-                ? `${col.stars} ${starsWord(col.stars)}`
-                : 'free';
-      cap.append(el('span', 'smallcaps', col.isToday ? 'Today' : WEEKDAYS_SHORT[col.weekday]), el('span', '', subLbl));
-      fig.appendChild(cap);
-      lWeek.appendChild(fig);
+    const weekSig =
+      cols.map((c) => `${c.date}:${c.slots}:${c.stars}:${c.cloudy}:${c.before}:${c.isToday}`).join('|') +
+      `|${forming}|${held}|${progStep}|${ritual || ''}`;
+    if (weekSig !== lastWeekSig) {
+      lastWeekSig = weekSig;
+      lWeek.replaceChildren();
+      for (const col of cols) {
+        const fig = el('figure', 'week-night');
+        fig.dataset.today = String(col.isToday);
+        fig.dataset.future = String(col.isFuture);
+        fig.dataset.before = String(col.before);
+        fig.dataset.just = String(Boolean(col.isToday && ritual === 'settled'));
+        fig.appendChild(
+          createConstellationSvg({
+            seed: col.date,
+            slots: Math.max(col.slots, col.stars, 1),
+            stars: col.stars,
+            cloudy: col.cloudy,
+            forming: col.isToday && forming,
+            held,
+            progress: tonight.progress / HALF,
+            quiet: !col.isFuture && !col.isToday,
+            scale: 5.5,
+            glow: false,
+            label: eveningAria(
+              col.weekday,
+              col.stars,
+              col.isToday ? 'today' : col.isFuture ? 'still to come' : col.before ? 'before your sky began' : col.cloudy ? 'cloudy' : undefined
+            )
+          })
+        );
+        const cap = el('figcaption');
+        const subLbl = col.before
+          ? 'before'
+          : col.date === runtime.sky?.since && !col.stars && !col.cloudy && !col.isFuture && col.slots
+            ? 'sky began'
+            : col.isFuture
+              ? col.slots
+                ? 'to come'
+                : 'free'
+              : col.cloudy
+                ? 'cloudy'
+                : col.slots || col.stars
+                  ? `${col.stars} ${starsWord(col.stars)}`
+                  : 'free';
+        cap.append(el('span', 'smallcaps', col.isToday ? 'Today' : WEEKDAYS_SHORT[col.weekday]), el('span', '', subLbl));
+        fig.appendChild(cap);
+        lWeek.appendChild(fig);
+      }
     }
 
     // 2. Day Arc
     const todayWins = windowsFor(settings, runtime, today);
-    lArc.replaceChildren(
-      createDayArcSvg({
-        windows: todayWins,
-        nowMin: minuteOfDay(now),
-        label: todayWins.length ? `Today's hours: ${todayWins.map(([a, b]) => `${clock(a)} to ${clock(b)}`).join(', ')}` : 'No hours today'
-      })
-    );
+    const arcSig = `${today}|${Math.floor(minuteOfDay(now) / 2)}|${todayWins.map(([a, b]) => `${a}-${b}`).join(',')}`;
+    if (arcSig !== lastArcSig) {
+      lastArcSig = arcSig;
+      lArc.replaceChildren(
+        createDayArcSvg({
+          windows: todayWins,
+          nowMin: minuteOfDay(now),
+          label: todayWins.length ? `Today's hours: ${todayWins.map(([a, b]) => `${clock(a)} to ${clock(b)}`).join(', ')}` : 'No hours today'
+        })
+      );
+    }
 
     // 4. Facade Windows
     const wins = getFacadeWindows(settings, runtime, Date.now());
-    lFacade.replaceChildren(
-      createFacadeEl({
-        sites: wins,
-        maxWindows: 12,
-        async onToggle(host) {
-          const w = wins.find((x) => x.host === host);
-          if (!w) return;
-          if (!w.dark) {
-            await sendMsg({ type: 'SKY_ACTION', op: 'setAside', host });
-            await refreshAll();
-          } else {
-            const r = await sendMsg({ type: 'SKY_ACTION', op: 'putBack', host });
-            if (r?.strictLocked) {
-              await openInlineUnlock(
-                (proof) => sendMsg({ type: 'SKY_ACTION', op: 'putBack', host, unlockProof: proof }),
-                `Open ${siteName(host)} for the rest of today's hours`
-              );
-              return;
+    const facadeSig = wins.map((w) => `${w.host}:${w.dark}:${w.note || ''}:${w.removable}`).join('|');
+    if (facadeSig !== lastFacadeSig) {
+      lastFacadeSig = facadeSig;
+      lFacade.replaceChildren(
+        createFacadeEl({
+          sites: wins,
+          maxWindows: 12,
+          async onToggle(host) {
+            const w = wins.find((x) => x.host === host);
+            if (!w) return;
+            if (!w.dark) {
+              await sendMsg({ type: 'SKY_ACTION', op: 'setAside', host });
+              await refreshAll();
+            } else {
+              const r = await sendMsg({ type: 'SKY_ACTION', op: 'putBack', host });
+              if (r?.strictLocked) {
+                await openInlineUnlock(
+                  (proof) => sendMsg({ type: 'SKY_ACTION', op: 'putBack', host, unlockProof: proof }),
+                  `Open ${siteName(host)} for the rest of today's hours`
+                );
+                return;
+              }
+              await refreshAll();
             }
-            await refreshAll();
+          },
+          async onRemove(host) {
+            const nextBlocked = (settings.blockedSites || []).filter((s) => normalizeDomain(s) !== host);
+            await saveSettingsOrPrompt({ ...settings, blockedSites: nextBlocked }, `Remove ${siteName(host)}`);
+          },
+          onAdd() {
+            document.getElementById('sky-add-window-input')?.focus();
           }
-        },
-        async onRemove(host) {
-          const nextBlocked = (settings.blockedSites || []).filter((s) => normalizeDomain(s) !== host);
-          await saveSettingsOrPrompt({ ...settings, blockedSites: nextBlocked }, `Remove ${siteName(host)}`);
-        },
-        onAdd() {
-          document.getElementById('sky-add-window-input')?.focus();
-        }
-      })
-    );
+        })
+      );
+    }
 
     // 5. Month Sky
-    monthWidget?.destroy?.();
     const nights = computeMonthNights(settings, runtime, Date.now());
-    monthWidget = createMonthSkyEl({ nights });
-    lMonth.replaceChildren(monthWidget.el);
+    const monthSig = nights.map((n) => `${n.date}:${n.slots}:${n.stars}:${n.cloudy}`).join('|');
+    if (monthSig !== lastMonthSig) {
+      lastMonthSig = monthSig;
+      monthWidget?.destroy?.();
+      monthWidget = createMonthSkyEl({ nights });
+      lMonth.replaceChildren(monthWidget.el);
+    }
   }
 
   function renderCopy() {
@@ -685,6 +738,10 @@ function placeFromHash() {
     };
 
     const c = copies[place] || tonightCopy;
+    const copySig = `${place}|${c.eyebrow}|${c.head}|${c.sub}`;
+    if (copySig === lastCopySig) return;
+    lastCopySig = copySig;
+
     const eye = el('p', 'smallcaps faint fade-swap', c.eyebrow);
     const h1 = el('h1', 'serif fade-swap', c.head);
     const sub = el('p', 'soft lede fade-swap', c.sub);
@@ -812,10 +869,23 @@ function placeFromHash() {
     return box;
   }
 
-  function renderGround() {
+  function renderGround(backgroundTick = false) {
     if (!settings || !runtime || !tonight) return;
     app.dataset.place = place;
     app.style.setProperty('--ground-h', `${GROUND_H[place]}px`);
+
+    const groundSig = `${place}|${tonight.phase}|${tonight.stars}|${tonight.slots}|${tonight.breaksLeft}|${tonight.hardPauseAllowed}|${tonight.openSites.join(',')}|${JSON.stringify(settings)}|${inlineTask ? inlineTask.kind : ''}|${statusNotice}|${addSiteErr}|${pinDraft}|${chosenFocusMins}|${customFocusMins}`;
+    if (backgroundTick) {
+      const activeEl = document.activeElement;
+      if (activeEl && groundBody.contains(activeEl) && activeEl.matches?.('input, select, textarea')) {
+        return;
+      }
+      if (groundSig === lastGroundSig) {
+        return;
+      }
+    }
+    lastGroundSig = groundSig;
+
     groundBody.replaceChildren();
 
     if (inlineTask) {
@@ -1671,9 +1741,21 @@ function placeFromHash() {
     }
   );
 
-  chrome.storage.onChanged.addListener(() => {
-    void refreshAll();
+  let storageDebounce = null;
+  chrome.storage.onChanged.addListener((_changes, area) => {
+    if (area && area !== 'local') return;
+    if (storageDebounce) clearTimeout(storageDebounce);
+    storageDebounce = window.setTimeout(() => {
+      storageDebounce = null;
+      void refreshAll({ flush: false, backgroundTick: true });
+    }, 150);
   });
 
-  await refreshAll();
+  window.setInterval(() => {
+    if (!document.hidden) {
+      void refreshAll({ flush: false, backgroundTick: true });
+    }
+  }, 30_000);
+
+  await refreshAll({ flush: true, backgroundTick: false });
 })();

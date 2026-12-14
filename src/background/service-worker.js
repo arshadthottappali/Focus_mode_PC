@@ -421,8 +421,18 @@ async function cleanupExpiredTimers(reportAway = false) {
   const nowMs = Date.now();
   let changed = false;
 
+  const prevLastTick = runtime.sky?.lastTick || 0;
+  const prevKeptSum = Object.values(runtime.sky?.evenings || {}).reduce((s, e) => s + (Number(e?.kept) || 0), 0);
   const gained = accrueSky(settings, runtime, nowMs, reportAway);
-  if (gained > 0 || reportAway) changed = true;
+  const nextKeptSum = Object.values(runtime.sky?.evenings || {}).reduce((s, e) => s + (Number(e?.kept) || 0), 0);
+
+  if (
+    gained > 0 ||
+    (reportAway && Boolean(runtime.sky?.away)) ||
+    (nextKeptSum > prevKeptSum + 0.01 && nowMs - prevLastTick >= 60_000)
+  ) {
+    changed = true;
+  }
 
   if (runtime.activeDetox && runtime.activeDetox.endsAt <= nowMs) {
     runtime.activeDetox = null;
@@ -683,10 +693,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
     switch (type) {
       case 'GET_STATE': {
-        await flushUsage();
+        if (msg.flush) {
+          await flushUsage();
+        }
         const fresh = await loadState();
-        accrueSky(fresh.settings, fresh.runtime, Date.now(), false);
-        await saveRuntime(fresh.runtime);
+        const gained = accrueSky(fresh.settings, fresh.runtime, Date.now(), false);
+        if (gained > 0) {
+          await saveRuntime(fresh.runtime);
+        }
         const curAdj = Date.now() + (Number(fresh.runtime.sky?.clockOffset) || 0);
         const focusState = getFocusState(fresh.settings, fresh.runtime, new Date(curAdj));
         const calmPicture = pickCalmPicture(fresh.settings.calmPictureMode, new Date(curAdj), fresh.settings.customPictures);
