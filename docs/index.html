@@ -41,7 +41,7 @@
       {
         "@type": "SoftwareApplication",
         "name": "Focus Mode: Site Blocker, Shorts & Feed Hider",
-        "softwareVersion": "1.1.2",
+        "softwareVersion": "2.0.0",
         "operatingSystem": "Chrome, Firefox Desktop, Brave, Edge, Arc, Zen Browser, LibreWolf (Windows, macOS, Linux)",
         "applicationCategory": "BrowserApplication",
         "applicationSubCategory": "Productivity",
@@ -59,7 +59,7 @@
           "https://arshadthottappali.github.io/Focus_mode_PC/firefox.html",
           "https://github.com/arshadthottappali/Focus_mode_PC"
         ],
-        "description": "Free, open-source, local-only Chrome and Firefox Desktop extension that hides YouTube Home, YouTube Shorts, Instagram/LinkedIn/X feeds and blocks distracting websites on recurring schedules, daily time limits, or focus timers with Strict Mode and a 15-minute Hard-Task emergency pause."
+        "description": "Free, open-source, local-only Chrome and Firefox Desktop extension (v2.0.0) that hides YouTube Home, YouTube Shorts, Instagram/LinkedIn/X feeds and blocks distracting websites on recurring schedules, daily time limits, or focus timers — featuring 1-click switching between Classic Calm nature artwork and the interactive Your Own Sky constellation theme, plus Strict Mode and a 15-minute Hard-Task emergency pause."
       },
       {
         "@type": "FAQPage",
@@ -69,7 +69,15 @@
             "name": "What is the best free Chrome and Firefox extension alternative to BlockSite, StayFocusd, or Freedom?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Focus Mode is 100% free and MIT open source for both Chrome and Firefox Desktop with unlimited blocked websites, recurring and overnight schedules, Allow Work Sites Only mode, Breathing Pause, and Strict Mode (PIN, typing challenge, or unbreakable timer) — with zero subscriptions or cloud accounts."
+              "text": "Focus Mode is 100% free and MIT open source for both Chrome and Firefox Desktop with unlimited blocked websites, recurring and overnight schedules, Allow Work Sites Only mode, Breathing Pause, two switchable visual themes (Classic Calm & Your Own Sky), and Strict Mode (PIN, typing challenge, or unbreakable timer) — with zero subscriptions or cloud accounts."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I switch between Classic Calm nature photos and the Your Own Sky constellation theme?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Focus Mode v2.0 includes both themes built in with a 1-click switch in the toolbar popup and settings: Classic Calm (clean dashboard + serene nature photography & custom uploaded photos) and Your Own Sky (warm dusk sky where every 30 minutes of focus lights a star in your constellation over clay rooftops — earned stars never go out). You can even mix and match the blocked-site screen."
             }
           },
           {
@@ -85,7 +93,7 @@
             "name": "Does Focus Mode collect or share browsing data?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Focus Mode makes zero external network requests inside the extension and declares Mozilla's data_collection_permissions: none. All schedules, PIN hashes, custom photos, and 365-day usage stats remain locally on your device."
+              "text": "No. Focus Mode makes zero external network requests inside the extension and declares Mozilla's data_collection_permissions: none. All schedules, PIN hashes, custom photos, constellation stars, and 365-day usage stats remain locally on your device."
             }
           }
         ]
@@ -167,32 +175,47 @@
           </a>
         </div>
         <div class="hero-meta">
-          30-second setup · Zero ads · Zero accounts · 100% local storage · Chrome, Firefox, Brave, Edge, Arc &amp; Zen
+          v2.0 · Two themes in 1 click (Classic Calm &amp; Your Own Sky) · Zero ads · Zero accounts · 100% local · Chrome &amp; Firefox
         </div>
 
         <!-- Interactive Live Preview -->
         <div class="stage-wrap">
-          <div class="stage-controls" role="tablist" aria-label="Preview calm scenes">
-            <button type="button" class="scene-btn active" id="scene-lake" data-img="assets/misty-lake.webp" data-name="Misty Mountain Lake" data-quote="Still water reflects the sky clearly.">Misty Lake</button>
-            <button type="button" class="scene-btn" id="scene-zen" data-img="assets/zen-garden.webp" data-name="Morning Zen Garden" data-quote="Attention is the rarest and purest form of generosity.">Zen Garden</button>
-            <button type="button" class="scene-btn" id="scene-pine" data-img="assets/pine-forest.webp" data-name="Sunlit Pine Forest" data-quote="Do one thing slowly and well.">Pine Forest</button>
-            <button type="button" class="scene-btn" id="scene-rain" data-img="assets/rainy-window.webp" data-name="Rainy Hillside Window" data-quote="Your focus belongs to the life you are building.">Rainy Window</button>
+          <div class="stage-controls" role="tablist" aria-label="Preview calm scenes and themes">
+            <button type="button" class="scene-btn active" id="scene-lake" data-mode="classic" data-img="assets/misty-lake.webp" data-name="Misty Mountain Lake" data-quote="Still water reflects the sky clearly.">☀ Misty Lake</button>
+            <button type="button" class="scene-btn" id="scene-zen" data-mode="classic" data-img="assets/zen-garden.webp" data-name="Morning Zen Garden" data-quote="Attention is the rarest and purest form of generosity.">Zen Garden</button>
+            <button type="button" class="scene-btn" id="scene-pine" data-mode="classic" data-img="assets/pine-forest.webp" data-name="Sunlit Pine Forest" data-quote="Do one thing slowly and well.">Pine Forest</button>
+            <button type="button" class="scene-btn" id="scene-rain" data-mode="classic" data-img="assets/rainy-window.webp" data-name="Rainy Hillside Window" data-quote="Your focus belongs to the life you are building.">Rainy Window</button>
+            <button type="button" class="scene-btn sky-pill" id="scene-sky" data-mode="sky" data-name="Your Own Sky (v2)" data-quote="Every 30 minutes kept lights a star. Earned stars never go out.">✦ Your Own Sky (v2)</button>
           </div>
 
-          <div class="browser-stage">
+          <div class="browser-stage" id="previewStage">
             <div class="browser-chrome">
               <div class="browser-dots"><span></span><span></span><span></span></div>
               <div class="browser-url">youtube.com — Workday Focus (09:00–17:00)</div>
-              <div>🔒 Strict ON</div>
+              <div id="previewBadge">🔒 Strict ON</div>
             </div>
-            <div class="stage-viewport">
+            <div class="stage-viewport" id="previewViewport">
               <div class="stage-bg" id="previewBg"></div>
               <div class="stage-scrim"></div>
+              <div class="stage-sky-decor" aria-hidden="true">
+                <svg class="stage-const-svg" viewBox="0 0 320 150">
+                  <polyline points="24,108 82,66 146,84 208,42 272,58" fill="none" stroke="rgba(255,243,218,0.42)" stroke-width="1.5" stroke-dasharray="4 5" />
+                  <circle cx="24" cy="108" r="5" fill="#fff3da" />
+                  <circle cx="82" cy="66" r="5.5" fill="#fff3da" />
+                  <circle cx="146" cy="84" r="5" fill="#fff3da" />
+                  <circle cx="208" cy="42" r="5" fill="#fff3da" />
+                  <circle cx="272" cy="58" r="5.5" fill="none" stroke="#f2a93b" stroke-width="1.5" stroke-dasharray="3 3" />
+                  <circle cx="272" cy="58" r="2.2" fill="#ffd9a0" />
+                </svg>
+                <svg class="stage-roofs-svg" viewBox="0 0 800 92" preserveAspectRatio="none">
+                  <path d="M0,92 L0,52 L54,52 L84,30 L114,52 L176,52 L176,38 L248,38 L248,58 L314,58 L352,32 L390,58 L470,58 L470,42 L556,42 L556,56 L628,28 L676,56 L742,56 L742,40 L800,40 L800,92 Z" fill="#231914" />
+                </svg>
+              </div>
               <div class="stage-card" id="previewCard">
-                <div class="stage-eyebrow">Workday Focus · YouTube Home</div>
-                <div>You're free in</div>
+                <div class="stage-eyebrow" id="previewEyebrow">Workday Focus · YouTube Home</div>
+                <div id="previewLead">You're free in</div>
                 <div class="stage-timer" id="previewTimer">2h 41m 18s</div>
-                <div style="font-size: 13px; opacity: 0.8;">Ends at 5:00 PM · Search bar stays usable</div>
+                <div id="previewSub" style="font-size: 13px; opacity: 0.82;">Ends at 5:00 PM · Search bar stays usable</div>
                 <p class="stage-quote" id="previewQuote">“Still water reflects the sky clearly.”</p>
               </div>
               <button type="button" class="stage-art-btn" id="previewArtToggle">View art</button>
@@ -216,24 +239,24 @@
             <p>YouTube Search and Instagram DMs work out of the box while Home, Shorts, and Reels are hidden. Optional 1-click toggles also hide YouTube sidebar recommendations, LinkedIn Feed, and X Home timelines.</p>
           </article>
           <article class="pillar">
+            <h3>Two Themes in 1 Click (v2.0)</h3>
+            <p>Switch anytime between <strong>Classic Calm</strong> (clean dashboard + 4 watercolor landscapes &amp; up to 6 uploaded photos) and <strong>Your Own Sky</strong> (warm dusk sky where every 30 minutes kept lights a star — or mix and match).</p>
+          </article>
+          <article class="pillar">
             <h3>Asymmetric Strict Mode</h3>
             <p>Inspired by Lock Me Out: once a schedule or focus timer starts, the Off switch locks. Tightening rules is always allowed; relaxing them requires a typing challenge, PBKDF2 PIN, or waiting out the timer.</p>
           </article>
           <article class="pillar">
             <h3>Schedules, Budgets &amp; Timers</h3>
-            <p>Combine weekday 9–5 schedules, overnight Sleep Guard windows, daily minute/visit budgets, and 1-click Focus Right Now timers from a zero-scroll popup.</p>
+            <p>Combine weekday 9–5 schedules, overnight Sleep Guard windows, daily minute/visit budgets, and 1-click Focus Right Now timers from a compact toolbar popup.</p>
           </article>
           <article class="pillar">
             <h3>Mindful Breathing Pause</h3>
             <p>For borderline websites, add a calm 8-second breathing orb before the page opens so you break unconscious tab-switching habits without a full ban.</p>
           </article>
           <article class="pillar">
-            <h3>Your Own Calm Artwork</h3>
-            <p>Ships offline with 4 original watercolor landscapes, plus private local upload for up to 6 of your own calm photos and a quiet “View art” toggle.</p>
-          </article>
-          <article class="pillar">
             <h3>365-Day Focus-Aware Stats</h3>
-            <p>Tracks active browsing strictly when your browser is focused and not idle, with clickable 7-day / 30-day charts and 1-click local JSON backup.</p>
+            <p>Tracks active browsing strictly when your browser is focused and not idle, with clickable 7-day / 30-day charts, monthly star skies, and 1-click local JSON backup.</p>
           </article>
         </div>
       </div>
@@ -316,8 +339,8 @@
                 <td>No</td>
               </tr>
               <tr>
-                <td>Calm art + custom photo upload + live countdown</td>
-                <td class="highlight">Yes</td>
+                <td>Calm art, custom photos &amp; “Your Own Sky” stars</td>
+                <td class="highlight">Both themes (1-click switch)</td>
                 <td>Paid redirect</td>
                 <td>No</td>
                 <td>Quotes only</td>
@@ -375,6 +398,10 @@
 
         <div class="faq-list">
           <div class="faq-item">
+            <h3>What’s new in v2.0 — can I switch between Classic Calm and Your Own Sky?</h3>
+            <p>Yes! Focus Mode v2.0 includes both themes built in with a 1-click toggle in the toolbar popup and settings: <strong>☀ Classic Calm</strong> (clean dashboard + serene nature landscapes &amp; custom uploaded photos) and <strong>✦ Your Own Sky</strong> (an interactive dusk sky where every 30 minutes of focus lights a star in your constellation over clay rooftops — earned stars never go out). You can even mix and match which screen appears on blocked sites.</p>
+          </div>
+          <div class="faq-item">
             <h3>Can I watch coding or study tutorials on YouTube during 9–5?</h3>
             <p>Yes. By default Focus Mode hides the YouTube Home feed and Shorts while leaving the YouTube Search bar and direct video links working. You can also hide Watch-Page Recommendations and Comments so you never fall down a sidebar rabbit hole.</p>
           </div>
@@ -384,7 +411,7 @@
           </div>
           <div class="faq-item">
             <h3>Does any browsing history ever leave my computer?</h3>
-            <p>Never. Focus Mode makes zero external network requests inside the extension and declares Mozilla's <code>data_collection_permissions: ["none"]</code>. All schedules, salted PBKDF2 PIN hashes, custom photos, and 365-day usage stats stay strictly in local browser storage.</p>
+            <p>Never. Focus Mode makes zero external network requests inside the extension and declares Mozilla's <code>data_collection_permissions: ["none"]</code>. All schedules, salted PBKDF2 PIN hashes, custom photos, constellation stars, and 365-day usage stats stay strictly in local browser storage.</p>
           </div>
           <div class="faq-item">
             <h3>Can I make Focus Mode completely unremovable in Chrome or Firefox?</h3>
@@ -447,7 +474,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div>Focus Mode — Free &amp; Open-Source Extension for Chrome &amp; Firefox</div>
+      <div>Focus Mode v2.0 — Free &amp; Open-Source Extension for Chrome &amp; Firefox</div>
       <div class="footer-links">
         <a href="https://chromewebstore.google.com/detail/inbkpfijjhgphphmgochpgaelghlkafg" id="footer-store-link" data-cta="footer" target="_blank" rel="noopener noreferrer">Chrome Web Store</a>
         <a href="https://addons.mozilla.org/addon/focus-mode-site-blocker/" id="footer-amo-link" data-cta="footer_firefox" data-browser="firefox" target="_blank" rel="noopener noreferrer">Firefox Add-ons</a>
@@ -464,18 +491,53 @@
 
   <script>
     (() => {
+      const stage = document.getElementById('previewStage');
+      const viewport = document.getElementById('previewViewport');
       const bg = document.getElementById('previewBg');
+      const badge = document.getElementById('previewBadge');
+      const eyebrow = document.getElementById('previewEyebrow');
+      const lead = document.getElementById('previewLead');
+      const sub = document.getElementById('previewSub');
       const quote = document.getElementById('previewQuote');
       const caption = document.getElementById('previewCaption');
       const card = document.getElementById('previewCard');
       const artBtn = document.getElementById('previewArtToggle');
       const timerEl = document.getElementById('previewTimer');
+      let isSkyMode = false;
+      let demoSeconds = 2 * 3600 + 41 * 60 + 18;
+
+      function formatDemoTimer() {
+        const h = Math.floor(demoSeconds / 3600);
+        const m = Math.floor((demoSeconds % 3600) / 60);
+        const s = demoSeconds % 60;
+        return `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+      }
 
       document.querySelectorAll('.scene-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('.scene-btn').forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
-          bg.style.backgroundImage = `url("${btn.dataset.img}")`;
+          isSkyMode = btn.dataset.mode === 'sky';
+          stage.classList.toggle('is-sky-stage', isSkyMode);
+          viewport.classList.toggle('is-sky', isSkyMode);
+
+          if (isSkyMode) {
+            badge.textContent = '✦ 4 stars · Shutters ON';
+            eyebrow.textContent = 'Your Own Sky · YouTube Home';
+            lead.textContent = 'Dark for your hours';
+            timerEl.textContent = '4 stars · 2 h kept';
+            sub.textContent = 'It opens again by itself at 17:00 · Search bar stays open';
+            artBtn.textContent = card.classList.contains('hidden-art') ? 'Show sky card' : 'View sky';
+          } else {
+            bg.style.backgroundImage = `url("${btn.dataset.img}")`;
+            badge.textContent = '🔒 Strict ON';
+            eyebrow.textContent = 'Workday Focus · YouTube Home';
+            lead.textContent = "You're free in";
+            timerEl.textContent = formatDemoTimer();
+            sub.textContent = 'Ends at 5:00 PM · Search bar stays usable';
+            artBtn.textContent = card.classList.contains('hidden-art') ? 'Show timer' : 'View art';
+          }
+
           quote.textContent = `“${btn.dataset.quote}”`;
           caption.textContent = `${btn.dataset.name} · Focus Mode`;
           if (typeof window.fmTrack === 'function') {
@@ -486,19 +548,19 @@
 
       artBtn.addEventListener('click', () => {
         const hidden = card.classList.toggle('hidden-art');
-        artBtn.textContent = hidden ? 'Show timer' : 'View art';
+        artBtn.textContent = isSkyMode
+          ? (hidden ? 'Show sky card' : 'View sky')
+          : (hidden ? 'Show timer' : 'View art');
         if (typeof window.fmTrack === 'function') {
           window.fmTrack('demo_interaction', { demo_action: 'toggle_art', art_only: hidden });
         }
       });
 
-      let demoSeconds = 2 * 3600 + 41 * 60 + 18;
       setInterval(() => {
         demoSeconds = demoSeconds > 60 ? demoSeconds - 1 : 2 * 3600 + 41 * 60 + 18;
-        const h = Math.floor(demoSeconds / 3600);
-        const m = Math.floor((demoSeconds % 3600) / 60);
-        const s = demoSeconds % 60;
-        timerEl.textContent = `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+        if (!isSkyMode) {
+          timerEl.textContent = formatDemoTimer();
+        }
       }, 1000);
     })();
   </script>

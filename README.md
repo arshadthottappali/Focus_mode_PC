@@ -18,7 +18,7 @@ Most extensions force you to choose between blunt domain blockers that break You
 
 ### Extension Comparison (2026)
 
-| Feature | **Focus Mode (v1.1.2)** | **BlockSite** | **StayFocusd** | **LeechBlock NG** | **Unhook / News Feed Eradicator** | **Freedom** |
+| Feature | **Focus Mode (v2.0.0)** | **BlockSite** | **StayFocusd** | **LeechBlock NG** | **Unhook / News Feed Eradicator** | **Freedom** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Price** | **100% Free Forever** | ~$47.88/yr (3–6 site free cap) | Free | Free | Free | ~$39.96/yr (free basic tier) |
 | **Browsers** | **Chrome, Firefox, Brave, Edge, Zen** | Chrome / Firefox | Chromium | Chrome / Firefox | Chrome / Firefox | Chrome / Firefox / Desktop |
@@ -29,7 +29,7 @@ Most extensions force you to choose between blunt domain blockers that break You
 | **Daily Usage Budgets (Minutes & Opens)** | **Yes** | Paid | Time only | Yes | No | Paid |
 | **Mindful Breathing Pause (“one sec” mode)** | **Yes (Free)** | No | No | Delay only | No | No |
 | **Strict Mode + 15m Hard-Task Emergency Pause** | **All Free** | PIN is Paid | Challenge & Nuclear | Yes | No | Paid (Locked Mode) |
-| **Calm Offline Art + Custom Photo Upload + Countdown** | **Yes** | Paid redirect | No | No | Text quotes only | Green screen |
+| **Calm Art + Custom Photos + “Your Own Sky” Stars** | **Both Themes (1-Click)** | Paid redirect | No | No | Text quotes only | Green screen |
 | **365-Day Interactive Stats + JSON Backup** | **Yes** | Paid Insights | Basic | Basic | No | Paid |
 
 *Public extension features and website pricing checked December 2026.*
@@ -48,18 +48,20 @@ Most extensions force you to choose between blunt domain blockers that break You
 
 ## Key Features
 
-- **30-Second Guided Onboarding & Plain-English UX (`v1.1.2`):** Clean first-install setup flow lets anyone pick focus hours, distracting feeds/sites, and self-control level in 30 seconds — zero technical jargon.
+- **Two Switchable Themes in 1 Click (`v2.0.0` — Classic Calm & Your Own Sky):**
+  - **☀ Classic Calm:** Clean dashboard + 4 offline watercolor landscapes, up to 6 local custom uploaded photos, and live countdown timer (kept automatically on update for existing `v1.x` users).
+  - **✦ Your Own Sky:** Interactive warm dusk sky with tactile wooden window shutters, paintable hours arc, and clay rooftops where **every 30 minutes of focus lights a star** in your constellation (earned stars never go out), plus a live-filling golden star toolbar icon. Switch themes anytime in 1 click or mix-and-match your blocked-site screen.
+- **30-Second Guided Onboarding & Plain-English UX:** Clean first-install setup flow lets anyone pick their theme, focus hours, distracting feeds/sites, and self-control level in under a minute — zero technical jargon.
 - **Surgical Social & Video Feed Hiding (Work-Friendly):**
   - **YouTube (Default ON):** Hide Home feed & Shorts (`/shorts/`, shelves & sidebar tab) while keeping YouTube Search and tutorial links working — plus optional Watch-Page Sidebar Recommendations and Comments hiding.
   - **Instagram (Default ON):** Hide Home feed, Reels, and Explore while keeping Direct Messages (`instagram.com/direct/inbox/`) accessible out of the box.
   - **LinkedIn & X / Twitter (Optional 1-Click Partial Mode):** Enable *Clean LinkedIn & X Home Timelines* during onboarding (or toggle under *Social Feeds*) to hide algorithmic Home feeds while keeping LinkedIn Jobs/Messaging and X Search/DMs working (automatically switches `x.com` from a default full-site block to partial feed-hiding mode).
 - **Weekday 9–5 Schedule + One-Click Presets:** Works out of the box Mon–Fri `09:00–17:00`, with 1-click presets for **Workday 9–5**, **Deep Morning 8–12**, and **Sleep Guard 22–07** (overnight spans supported).
-- **Calm Offline Artwork + Upload Your Own + Live Countdown:** Includes 4 original serene illustrations (*Misty Mountain Lake*, *Morning Zen Garden*, *Sunlit Pine Forest*, *Rainy Hillside Window*), local upload for **up to 6 of your own calm photos**, a **View art** breathing toggle, and a live `You're free in Xh Ym Zs` countdown.
 - **Breathing Pause Before Opening (“one sec” Mode):** Optional gentle friction mode that displays a calm 8-second breathing orb before opening borderline sites so you break unconscious tab-opening habits.
-- **Zero-Scroll Toolbar Popup & 1-Click `+ Block <site>`:** Launch a **Focus Right Now** timer (`25m`, `1h`, `2h`, `4h`, or custom), check your 1-line next-focus status, or block your current website in 1 click.
+- **Compact Toolbar Popup & 1-Click `+ Block <site>`:** Launch a **Focus Right Now** timer (`25m`/`30m`, `1h`, `2h`, `4h`, or custom), toggle themes, or block your current website in 1 click.
 - **Daily Time Limits:** Automatically lock any domain until midnight once you hit your daily minutes or site-opens budget (with 80% warning notifications).
-- **Strict Mode + 15-Minute Hard-Task Pause (`v1.1.2`):** Locks the toolbar Off switch (🔒) and blocks lenient changes during active focus while allowing stricter edits. Includes two quick 5-minute breaks per day — plus a **15-Minute Hard-Task Pause** (type a 44-char random code + 25s cooldown) once quick breaks run out so real emergencies don't force an uninstall.
-- **365-Day Focus-Aware Stats & 1-Click JSON Backup:** Tracks time strictly when your browser is focused and active (never counting unfocused or idle windows), with a Today's Usage Glimpse on the first dashboard page, clickable 7-day / 30-day charts, and private `.json` Export/Import.
+- **Strict Mode + 15-Minute Hard-Task Pause:** Locks the toolbar Off switch (🔒) and blocks lenient changes during active focus while allowing stricter edits. Includes two quick 5-minute breaks per day — plus a **15-Minute Hard-Task Pause** (type a 44-char random code + 25s cooldown) once quick breaks run out so real emergencies don't force an uninstall.
+- **365-Day Focus-Aware Stats & 1-Click JSON Backup:** Tracks time strictly when your browser is focused and active (never counting unfocused or idle windows), with Today's Usage Glimpse, clickable 7-day / 30-day charts, monthly star skies, and private `.json` Export/Import.
 
 ---
 
@@ -80,7 +82,7 @@ Most extensions force you to choose between blunt domain blockers that break You
 git clone https://github.com/arshadthottappali/Focus_mode_PC.git
 ```
 - **Chrome / Brave / Edge:** Open `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select the repo root (`manifest.json`).
-- **Firefox Desktop:** Run `./scripts/pack-extension.sh` (or double-click `scripts\pack-windows.bat` on Windows) and load `dist/focus-mode-firefox-v1.1.2.zip` in `about:debugging#/runtime/this-firefox`.
+- **Firefox Desktop:** Run `./scripts/pack-extension.sh` (or double-click `scripts\pack-windows.bat` on Windows) and load `dist/focus-mode-firefox-v2.0.0.zip` in `about:debugging#/runtime/this-firefox`.
 
 ---
 
@@ -122,11 +124,11 @@ Create `distribution/policies.json` inside your Firefox installation folder (or 
 
 - **macOS / Linux:**
   ```bash
-  node --test tests/engine.test.mjs tests/security.test.mjs
+  node --test tests/engine.test.mjs tests/security.test.mjs tests/sky.test.mjs
   ./scripts/pack-extension.sh
   ```
 - **Windows (1-Click Explorer Build):**
-  Double-click **`scripts\pack-windows.bat`** to generate both `dist\focus-mode-chrome-v1.1.2.zip` and `dist\focus-mode-firefox-v1.1.2.zip`.
+  Double-click **`scripts\pack-windows.bat`** to generate both `dist\focus-mode-chrome-v2.0.0.zip` and `dist\focus-mode-firefox-v2.0.0.zip`.
 
 See [STORE_LISTING.md](STORE_LISTING.md) (Chrome Web Store) and [FIREFOX_STORE_LISTING.md](FIREFOX_STORE_LISTING.md) (Mozilla Add-ons / AMO) for store listing copy.
 
