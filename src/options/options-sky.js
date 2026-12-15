@@ -829,7 +829,7 @@ function placeFromHash() {
     );
     const codeRow = el('div', 'row-wrap');
     const codeEl = el('div', 'challenge-code', inlineTask.code);
-    codeEl.style.flex = '1';
+    codeEl.style.flex = '1 1 260px';
     const inp = el('input', 'field');
     inp.placeholder = 'Type exact code here…';
     inp.style.width = 'min(300px, 50vw)';

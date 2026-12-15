@@ -354,6 +354,12 @@ const FOCUS_PRESETS = [30, 60, 120, 240];
 
         row.append(inp, submitBtn, cancelBtn);
         box.append(title, codeEl, row);
+        if (inlineMode.error) {
+          const err = el('p', '', inlineMode.error);
+          err.style.color = '#ffd9a0';
+          err.style.fontSize = '0.75rem';
+          box.appendChild(err);
+        }
       }
       ground.appendChild(box);
       return;
